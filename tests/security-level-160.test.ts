@@ -45,11 +45,11 @@ describe('160-bit security table matches the code', () => {
     expect(MLDSA44_SIG_LENGTH).toBe(2420);
   });
 
-  it('row 13: leanSPHINCS constants are the 144-bit set (18-byte hashes), not the 160-bit one', () => {
-    expect(LEANSPHINCS_PK_LENGTH).toBe(36);
-    expect(LEANSPHINCS_PK_LENGTH / 2 * 8).toBe(144);
-    expect(LEANSPHINCS_SIG_LENGTH).toBe(5646);
-    expect(doc).toContain('36-byte pk, 5646-byte signature');
+  it('row 13: leanSPHINCS constants match Hegota devnet-1 (20-byte hashes, 40B pk, 6772B sig)', () => {
+    expect(LEANSPHINCS_PK_LENGTH).toBe(40);
+    expect(LEANSPHINCS_PK_LENGTH / 2 * 8).toBe(160);
+    expect(LEANSPHINCS_SIG_LENGTH).toBe(6772);
+    expect(doc).toContain('40-byte pk, 6772-byte signature');
   });
 
   it('rows 12 and 13 status: 160-bit sets are the default, the old ones are opt-in', () => {
@@ -59,7 +59,7 @@ describe('160-bit security table matches the code', () => {
     expect(MLDSA65_PK_LENGTH - MLDSA44_PK_LENGTH).toBe(640);
     expect(MLDSA65_SIG_LENGTH - MLDSA44_SIG_LENGTH).toBe(889);
     expect(PQ_FRAME_SCHEMES['ml-dsa-44'].meets160).toBe(false);
-    expect(PQ_FRAME_SCHEMES.leansphincs.meets160).toBe(false);
+    expect(PQ_FRAME_SCHEMES.leansphincs.meets160).toBe(true);
     for (const s of ['pk 1952 B (+640)', 'signature 3309 B (+889)', '40-byte pk, 6772-byte signature', 'allowBelow160']) expect(doc).toContain(s);
     const note = readFileSync(new URL('../docs/SCHEME3-160.md', import.meta.url), 'utf8');
     expect(note).toContain('30775/6');

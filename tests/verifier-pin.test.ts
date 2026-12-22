@@ -48,14 +48,14 @@ const precompile = (model: (i: Uint8Array) => boolean) => ({
 describe('verifier pin: address + code hash + parameter set', () => {
   it('parameter set ids carry the lengths', () => {
     expect(PQ_PARAM_SET_IDS['ml-dsa-44']).toBe('ml-dsa-44/pk1312/sig2420');
-    expect(PQ_PARAM_SET_IDS.leansphincs).toBe('leansphincs/pk36/sig5646');
+    expect(PQ_PARAM_SET_IDS.leansphincs).toBe('leansphincs/pk40/sig6772');
     expect(EMPTY_CODE_HASH).toBe('0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470');
   });
 
   it('contract verifier: accepted only with a pinned code hash', async () => {
     const io = { getCode: async () => CODE_A };
     const ok = await assertVerifierPinned({ scheme: 'leansphincs', paramSet: PQ_PARAM_SET_IDS.leansphincs, codeHashes: [hashOf(CODE_A)] }, io);
-    expect(ok).toEqual({ kind: 'contract', address: LEANSPHINCS_VERIFIER, codeHash: hashOf(CODE_A), paramSet: 'leansphincs/pk36/sig5646' });
+    expect(ok).toEqual({ kind: 'contract', address: LEANSPHINCS_VERIFIER, codeHash: hashOf(CODE_A), paramSet: 'leansphincs/pk40/sig6772' });
   });
 
   it('in-place replacement at the same address is refused (0x81a3, 11 Dec)', async () => {

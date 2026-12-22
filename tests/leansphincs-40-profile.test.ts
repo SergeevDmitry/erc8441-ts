@@ -34,15 +34,17 @@ describe('keccak40', () => {
 });
 
 describe('leanSphincs160Message: flag off by default', () => {
-  it('default profile is pad8 and equals leanSphincsSignedMessage', () => {
-    expect(LEANSPHINCS40_DEFAULT_PROFILE).toBe('pad8');
-    expect(leanSphincs160Message({ msg: msg32 })).toEqual(leanSphincsSignedMessage(msg32));
+  it('default profile is sighash40 (Hegota devnet-1); pad8 remains explicit opt-in', () => {
+    expect(LEANSPHINCS40_DEFAULT_PROFILE).toBe('sighash40');
+    const h = keccak40(preimage);
+    expect(leanSphincs160Message({ sigHash40: h })).toEqual(h);
+    expect(leanSphincs160Message({ profile: 'pad8', msg: msg32 })).toEqual(leanSphincsSignedMessage(msg32));
   });
 
   it('sighash40 uses the 40-byte signature hash as is', () => {
     const h = keccak40(preimage);
     expect(leanSphincs160Message({ profile: 'sighash40', sigHash40: h })).toEqual(h);
-    expect(leanSphincs160Message({ profile: 'sighash40', sigHash40: h })).not.toEqual(leanSphincs160Message({ msg: h.subarray(0, 32) }));
+    expect(leanSphincs160Message({ profile: 'sighash40', sigHash40: h })).not.toEqual(leanSphincs160Message({ profile: 'pad8', msg: h.subarray(0, 32) }));
   });
 
   it('sighash40 refuses a 32-byte digest and a missing hash; unknown profiles throw', () => {

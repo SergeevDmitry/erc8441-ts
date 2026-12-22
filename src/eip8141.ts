@@ -1,5 +1,5 @@
 import { ml_dsa44, ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
-import { Keccak, keccak_256 } from '@noble/hashes/sha3.js';
+import { Keccak, keccak_256, shake256 } from '@noble/hashes/sha3.js';
 
 import { assertLength, concatBytes } from './bytes.ts';
 import { StealthError } from './errors.ts';
@@ -25,11 +25,11 @@ export const MLDSA44_INPUT_LENGTH: number = 64 + MLDSA44_PROOF_LENGTH;
 
 export type Mldsa44FrameProof = PqFrameProof;
 
-/** A post-quantum proof frame: 32-byte claim key and `pk || sig`. */
+/** A post-quantum proof frame: claim key and proof bytes (full 40-byte pk + 6772-byte sig for leanSPHINCS; keccak256(pk) + pk||sig for ML-DSA). */
 export type PqFrameProof = {
-  /** Claim key: `keccak256(pk)`, the full 32 bytes (not a 20-byte address). */
+  /** Claim key: full 40-byte `pk` for leanSPHINCS (Hegota devnet-1), or 32-byte `keccak256(pk)` for ML-DSA. */
   key: Uint8Array;
-  /** `pk || sig`: 3732 bytes for ML-DSA-44, 5682 for leanSPHINCS. */
+  /** Proof bytes: 6772-byte signature for leanSPHINCS (Hegota devnet-1), or `pk || sig` (3732 B) for ML-DSA-44. */
   proof: Uint8Array;
 };
 
@@ -98,19 +98,33 @@ export function signMldsa44Frame(secretKey: Uint8Array, publicKey: Uint8Array, m
 
 // ------------------------------------------------------------------ leanSPHINCS and one claim key rule
 
+/** Address of `SECP256K1_VERIFIER` in EIP-8141 / Hegota devnet-1 (`address(0x81a1)`). */
+export const SECP256K1_VERIFIER: `0x${string}` = '0x00000000000000000000000000000000000081a1';
+/** `SECP256K1_VERIFIER` proof length: `v (1) || r (32) || s (32)` = 65 bytes. */
+export const SECP256K1_PROOF_LENGTH = 65;
+/** `SECP256K1_VERIFIER` claim length prefix: `k = 32, m = 32`. */
+export const SECP256K1_CLAIM_LENGTHS: Readonly<Uint8Array> = Uint8Array.of(32, 32);
+/** `SECP256K1_VERIFIER` input length: `k(1) || m(1) || key(32) || msg(32) || proof(65)` = 131 bytes. */
+export const SECP256K1_INPUT_LENGTH: number = 2 + 32 + 32 + SECP256K1_PROOF_LENGTH;
+
 /**
- * Provisional devnet address of `LEANSPHINCS_VERIFIER` in EIP-8141 (`address(0x81a3)`), as merged in
- * ethereum/EIPs PR 12912 (11 Dec 2026), which follows ethereum/lean-sphincs.
+ * Address of `LEANSPHINCS_VERIFIER` in EIP-8141 / Hegota devnet-1 (`address(0x81a3)`,
+ * `tests-hegota-devnet@v1.0.0`, commit `370d8cba`).
  */
 export const LEANSPHINCS_VERIFIER: `0x${string}` = '0x00000000000000000000000000000000000081a3';
-/** leanSPHINCS public key: 18-byte `PK.seed` || 18-byte `PK.root` (EIP-8141 after PR 12912). */
-export const LEANSPHINCS_PK_LENGTH = 36;
-/** leanSPHINCS signature length in EIP-8141 after PR 12912. */
-export const LEANSPHINCS_SIG_LENGTH = 5646;
-/** `pk || signature`, the proof of a leanSPHINCS proof frame. */
-export const LEANSPHINCS_PROOF_LENGTH: number = LEANSPHINCS_PK_LENGTH + LEANSPHINCS_SIG_LENGTH;
-/** Verifier input: `key (32) || msg (32) || pk (36) || signature (5646)` = 5746 bytes. */
-export const LEANSPHINCS_INPUT_LENGTH: number = 64 + LEANSPHINCS_PROOF_LENGTH;
+/** leanSPHINCS public key: 20-byte `PK.seed` || 20-byte `PK.root` (Hegota devnet-1). */
+export const LEANSPHINCS_PK_LENGTH = 40;
+/** leanSPHINCS message length: 40 bytes (Hegota devnet-1, matches 40-byte `wideSigHash`). */
+export const LEANSPHINCS_MSG_LENGTH = 40;
+/** leanSPHINCS signature length in Hegota devnet-1. */
+export const LEANSPHINCS_SIG_LENGTH = 6772;
+/** Proof of a leanSPHINCS proof frame in Hegota devnet-1: the 6772-byte signature (full 40B PK is in claim key). */
+export const LEANSPHINCS_PROOF_LENGTH: number = LEANSPHINCS_SIG_LENGTH;
+/** `LEANSPHINCS_VERIFIER` claim length prefix: `k = 40, m = 40` (`0x28, 0x28`). */
+export const LEANSPHINCS_CLAIM_LENGTHS: Readonly<Uint8Array> = Uint8Array.of(LEANSPHINCS_PK_LENGTH, LEANSPHINCS_MSG_LENGTH);
+/** Verifier input: `k(1) || m(1) || key(40) || msg(40) || signature(6772)` = 6854 bytes. */
+export const LEANSPHINCS_INPUT_LENGTH: number =
+  2 + LEANSPHINCS_PK_LENGTH + LEANSPHINCS_MSG_LENGTH + LEANSPHINCS_PROOF_LENGTH;
 
 // ------------------------------------------------------------------ 160-bit parameter sets (Magicians 30775)
 
@@ -148,10 +162,10 @@ type PqFrameParams = {
 
 /** One table, so every scheme shares one claim key rule and one proof layout. */
 export const PQ_FRAME_SCHEMES: Readonly<Record<PqFrameScheme, Readonly<PqFrameParams>>> = Object.freeze({
-  'leansphincs-160': Object.freeze({ verifier: null, pkLength: LEANSPHINCS160_PK_LENGTH, sigLength: LEANSPHINCS160_SIG_LENGTH, securityBits: 159, meets160: true }),
+  'leansphincs-160': Object.freeze({ verifier: LEANSPHINCS_VERIFIER, pkLength: LEANSPHINCS160_PK_LENGTH, sigLength: LEANSPHINCS160_SIG_LENGTH, securityBits: 159, meets160: true }),
   'ml-dsa-65': Object.freeze({ verifier: null, pkLength: MLDSA65_PK_LENGTH, sigLength: MLDSA65_SIG_LENGTH, securityBits: 182, meets160: true }),
   'ml-dsa-44': Object.freeze({ verifier: MLDSA44_VERIFIER, pkLength: MLDSA44_PK_LENGTH, sigLength: MLDSA44_SIG_LENGTH, securityBits: 123, meets160: false }),
-  leansphincs: Object.freeze({ verifier: LEANSPHINCS_VERIFIER, pkLength: LEANSPHINCS_PK_LENGTH, sigLength: LEANSPHINCS_SIG_LENGTH, securityBits: 144, meets160: false }),
+  leansphincs: Object.freeze({ verifier: LEANSPHINCS_VERIFIER, pkLength: LEANSPHINCS_PK_LENGTH, sigLength: LEANSPHINCS_SIG_LENGTH, securityBits: 159, meets160: true }),
 });
 
 /** The scheme a caller gets when it does not name one: the 160-bit leanSPHINCS set. */
@@ -177,32 +191,61 @@ function pqParams(scheme: PqFrameScheme, options: PqFrameOptions = {}): Readonly
  * wallet stores one 32-byte id per spend key and tests it with `HASCLAIM(verifier, key, msg)`.
  * The public key length is checked first, so a key of one scheme cannot be passed off as the other.
  */
+function isLeanSphincsScheme(scheme: PqFrameScheme): boolean {
+  return scheme === 'leansphincs' || scheme === 'leansphincs-160';
+}
+
 export function pqClaimKey(scheme: PqFrameScheme, pk: Uint8Array, options: PqFrameOptions = {}): Uint8Array {
   assertLength(pk, pqParams(scheme, options).pkLength, `${scheme} public key`);
 
+  if (isLeanSphincsScheme(scheme)) {
+    if (pk.every((b) => b === 0)) throw new StealthError('invalid-key', 'claim key cannot be all zero bytes');
+    return pk.slice();
+  }
   return keccak_256(pk);
 }
 
-/** Claim key and `pk || sig` proof for either scheme. Lengths only; validity is the verifier's job. */
+/**
+ * Claim key and proof for the scheme. Lengths only; validity is the verifier's job.
+ * For leanSPHINCS (Hegota devnet-1), `key` is the full 40-byte `pk` and `proof` is the 6772-byte `sig`.
+ * For ML-DSA, `key` is `keccak256(pk)` (32 bytes) and `proof` is `pk || sig`.
+ */
 export function buildPqFrameProof(scheme: PqFrameScheme, pk: Uint8Array, sig: Uint8Array, options: PqFrameOptions = {}): PqFrameProof {
   const { sigLength } = pqParams(scheme, options);
   const key = pqClaimKey(scheme, pk, options);
 
   assertLength(sig, sigLength, `${scheme} signature`);
 
+  if (isLeanSphincsScheme(scheme)) {
+    return { key, proof: sig.slice() };
+  }
   return { key, proof: concatBytes(pk, sig) };
 }
 
-/** Splits a proof of either scheme into `pk` and `sig`; throws on any other length. */
+/**
+ * Splits a proof into `pk` and `sig`; throws on any other length.
+ * For leanSPHINCS (Hegota devnet-1), the proof is the 6772-byte signature alone (the 40-byte `pk` lives in the
+ * claim key), so `pk` is returned empty; use `parseLeanSphincsVerifierInput` to extract `{ pk, msg, sig }` from
+ * the full verifier input.
+ */
 export function parsePqFrameProof(scheme: PqFrameScheme, proof: Uint8Array, options: PqFrameOptions = {}): { pk: Uint8Array; sig: Uint8Array } {
   const { pkLength, sigLength } = pqParams(scheme, options);
+
+  if (isLeanSphincsScheme(scheme)) {
+    assertLength(proof, sigLength, `${scheme} proof`);
+    return { pk: new Uint8Array(0), sig: proof.slice() };
+  }
 
   assertLength(proof, pkLength + sigLength, `${scheme} proof`);
 
   return { pk: proof.slice(0, pkLength), sig: proof.slice(pkLength) };
 }
 
-/** `key || msg || proof` for either scheme, with the claim key recomputed from the proof and compared. */
+/**
+ * Encodes verifier input for the scheme.
+ * - leanSPHINCS (Hegota devnet-1): `k(40) || m(40) || key(40B pk) || msg(40B) || proof(6772B sig)` = 6854 bytes.
+ * - ML-DSA (PR 12902): `key(32) || msg(32) || pk || sig`, checking `key == keccak256(pk)`.
+ */
 export function encodePqVerifierInput(
   scheme: PqFrameScheme,
   key: Uint8Array,
@@ -210,6 +253,14 @@ export function encodePqVerifierInput(
   proof: Uint8Array,
   options: PqFrameOptions = {},
 ): Uint8Array {
+  if (isLeanSphincsScheme(scheme)) {
+    pqParams(scheme, options);
+    assertLength(key, LEANSPHINCS_PK_LENGTH, `${scheme} public key`);
+    assertLength(msg, LEANSPHINCS_MSG_LENGTH, `${scheme} msg`);
+    assertLength(proof, LEANSPHINCS_PROOF_LENGTH, `${scheme} proof`);
+    return concatBytes(encodeProofClaim(key, msg), proof);
+  }
+
   assertLength(key, 32, 'claim key');
   assertLength(msg, 32, 'msg');
 
@@ -221,6 +272,31 @@ export function encodePqVerifierInput(
   if (diff !== 0) throw new StealthError('key-mismatch', 'claim key is not keccak256(pk) of the proof');
 
   return concatBytes(key, msg, proof);
+}
+
+/** Encodes Hegota devnet-1 `LEANSPHINCS_VERIFIER` input: `0x28 || 0x28 || pk(40) || msg(40) || sig(6772)` (6854 B). */
+export function encodeLeanSphincsVerifierInput(pk: Uint8Array, msg: Uint8Array, sig: Uint8Array): Uint8Array {
+  return encodePqVerifierInput('leansphincs', pk, msg, sig);
+}
+
+/** Parses a 6854-byte Hegota devnet-1 `LEANSPHINCS_VERIFIER` input back into `{ pk, msg, sig }`. */
+export function parseLeanSphincsVerifierInput(input: Uint8Array): { pk: Uint8Array; msg: Uint8Array; sig: Uint8Array } {
+  assertLength(input, LEANSPHINCS_INPUT_LENGTH, 'leanSPHINCS verifier input');
+  if (input[0] !== LEANSPHINCS_PK_LENGTH || input[1] !== LEANSPHINCS_MSG_LENGTH) {
+    throw new StealthError(
+      'invalid-length',
+      `expected leanSPHINCS claim lengths [40, 40], got [${input[0]}, ${input[1]}]`,
+    );
+  }
+  const pk = input.slice(2, 2 + LEANSPHINCS_PK_LENGTH);
+  if (pk.every((b) => b === 0)) throw new StealthError('invalid-key', 'claim key cannot be all zero bytes');
+  const msgStart = 2 + LEANSPHINCS_PK_LENGTH;
+  const proofStart = msgStart + LEANSPHINCS_MSG_LENGTH;
+  return {
+    pk,
+    msg: input.slice(msgStart, proofStart),
+    sig: input.slice(proofStart),
+  };
 }
 
 /** The two leanSPHINCS sets: `leansphincs-160` (default) and the 144-bit `leansphincs` of EIP-8141 today. */
@@ -258,7 +334,7 @@ export function leanSphincsSignedMessage(msg: Uint8Array, options: PqFrameOption
 
   pqParams(scheme, options);
 
-  return concatBytes(msg, new Uint8Array(scheme === 'leansphincs-160' ? LEANSPHINCS160_MSG_LENGTH - 32 : 4));
+  return concatBytes(msg, new Uint8Array(LEANSPHINCS_MSG_LENGTH - 32));
 }
 
 /** Signs a 32-byte frame message with pure ML-DSA-65 and the empty context, then builds the proof. */
@@ -304,7 +380,26 @@ export function mldsa65VerifierModel(input: Uint8Array): boolean {
 
 /** `pad8`: today's provisional rule (32-byte msg || 8 zero bytes). `sighash40`: EIPs PR 12931/12932. */
 export type LeanSphincs40Profile = 'pad8' | 'sighash40';
-export const LEANSPHINCS40_DEFAULT_PROFILE: LeanSphincs40Profile = 'pad8';
+export const LEANSPHINCS40_DEFAULT_PROFILE: LeanSphincs40Profile = 'sighash40';
+
+/**
+ * Hegota devnet-1 40-byte frame signature hash (`compute_frame_signature_hash_40`):
+ * `SHAKE256(signingPreimage, 40)` where `signingPreimage = 0x06 || rlp(elided_tx)`.
+ */
+export function wideSigHash(signingPreimage: Uint8Array): Uint8Array {
+  if (!(signingPreimage instanceof Uint8Array) || signingPreimage.length === 0) {
+    throw new StealthError('invalid-abi', 'signing preimage must be non-empty bytes');
+  }
+  return shake256(signingPreimage, { dkLen: 40 });
+}
+
+/**
+ * Hegota devnet-1 canonical 32-byte frame signature hash & transaction hash:
+ * the first 32 bytes of `wideSigHash(signingPreimage)`.
+ */
+export function canonicalSigHash(signingPreimage: Uint8Array): Uint8Array {
+  return wideSigHash(signingPreimage).slice(0, 32);
+}
 
 /**
  * `keccak40(preimage)`: Keccak-f[1600], rate 136, domain byte 0x01, first 40 squeezed bytes. The first
@@ -436,13 +531,13 @@ export function validateWireFrameFlags(mode: Eip8141FrameMode, flags: number): v
 }
 
 /**
- * Elides raw proof bytes for EIP-8141 proof-elided hashing: `key (32) || msg (32) || uint32be(proof.length)`.
- * Always outputs 68 bytes and never embeds raw proof bytes, so same-length proof substitutions preserve the digest
- * while any length change alters the trailing 4-byte length commitment.
+ * Elides raw proof bytes for EIP-8141 / Hegota devnet-1 proof-elided hashing:
+ * `k (1) || m (1) || key (k) || msg (m) || uint32be(proof.length)` (where 32 <= k, m <= 64 and key is non-zero).
+ * Never embeds raw proof bytes, so same-length proof substitutions preserve the digest while any length change
+ * alters the trailing 4-byte big-endian length commitment.
  */
 export function elideProofFrameData(key: Uint8Array, msg: Uint8Array, proof: Uint8Array): Uint8Array {
-  assertLength(key, 32, 'claim key');
-  assertLength(msg, 32, 'msg');
+  const claim = encodeProofClaim(key, msg);
   if (!(proof instanceof Uint8Array)) {
     throw new StealthError('invalid-length', 'proof must be bytes');
   }
@@ -454,7 +549,7 @@ export function elideProofFrameData(key: Uint8Array, msg: Uint8Array, proof: Uin
   const view = new DataView(lenBe.buffer);
   view.setUint32(0, proof.length, false);
 
-  return concatBytes(key, msg, lenBe);
+  return concatBytes(claim, lenBe);
 }
 
 function assertRlpListPayload(rlpElidedPayload: Uint8Array): void {
@@ -477,12 +572,12 @@ export function eip8141ElidedTxPreimage(rlpElidedPayload: Uint8Array): Uint8Arra
 }
 
 /**
- * Builds the domain-separated EIP-8141 proof-elided signature hash preimage: `0x06 || 0x00 || rlp(elided)`.
- * The 0x00 domain separator cannot collide with the first byte of an RLP list (>= 0xc0) in `eip8141ElidedTxPreimage`.
+ * Builds the Hegota devnet-1 EIP-8141 proof-elided signature hash preimage: `0x06 || rlp(elided)`.
+ * Hashed with `SHAKE256(..., 40)` for `wideSigHash` (first 32 bytes = `sigHash` = `txHash`).
  */
 export function eip8141ElidedSigPreimage(rlpElidedPayload: Uint8Array): Uint8Array {
   assertRlpListPayload(rlpElidedPayload);
-  return concatBytes(Uint8Array.of(FRAME_TX_TYPE, 0x00), rlpElidedPayload);
+  return concatBytes(Uint8Array.of(FRAME_TX_TYPE), rlpElidedPayload);
 }
 
 /**
@@ -554,6 +649,27 @@ export const VOUCH_DATA_LENGTH = 65;
 export const TX_MAX_GAS_LIMIT = 16_777_216n;
 /** EIP-8037 combined execution + state gas cap for frame transactions (PR 12999). */
 export const TX_MAX_TOTAL_GAS_LIMIT = 4_294_967_295n;
+
+/** Hegota devnet-1 base intrinsic gas for frame transactions (`TX_FRAME_INTRINSIC`). */
+export const TX_FRAME_INTRINSIC = 12_000;
+/** Hegota devnet-1 per-frame gas cost (`TX_PER_FRAME`). */
+export const TX_PER_FRAME = 475;
+/** Hegota devnet-1 calldata floor gas per encoded frame byte (`TX_FRAME_FLOOR_PER_BYTE = 4 * 16`). */
+export const TX_FRAME_FLOOR_PER_BYTE = 64;
+/** Hegota devnet-1 proof floor gas per proof byte for protocol verifiers 0x81a1 / 0x81a3 (`TX_FRAME_PROOF_FLOOR_PER_BYTE`). */
+export const TX_FRAME_PROOF_FLOOR_PER_BYTE = 48;
+/** Hegota devnet-1 protocol verifier execution gas for `SECP256K1_VERIFIER` (0x81a1). */
+export const PROTOCOL_VERIFIER_SECP256K1 = 3_000;
+/** Hegota devnet-1 protocol verifier execution gas for `LEANSPHINCS_VERIFIER` (0x81a3). */
+export const PROTOCOL_VERIFIER_LEANSPHINCS = 23_500;
+
+/** Protocol-verifier proof calldata floor gas in Hegota devnet-1 (`48 * proofBytes`). */
+export function protocolProofFloorGas(proofBytes: number): number {
+  if (!Number.isInteger(proofBytes) || proofBytes < 0) {
+    throw new StealthError('invalid-length', `proofBytes must be a non-negative integer, got ${proofBytes}`);
+  }
+  return TX_FRAME_PROOF_FLOOR_PER_BYTE * proofBytes;
+}
 
 function isZeroAddress(addr: Uint8Array): boolean {
   return addr.every((b) => b === 0);

@@ -25,15 +25,17 @@ const msg = new Uint8Array(32).fill(0xbb);
 const ALL_MODES: readonly Eip8141FrameMode[] = ['DEFAULT', 'VERIFY', 'SENDER', 'PROOF'];
 
 describe('elideProofFrameData (EIP-8141 PR 12882)', () => {
-  it('outputs exact 68 bytes: key(32) || msg(32) || uint32be(proof.length) with no raw proof bytes', () => {
+  it('outputs k(1) || m(1) || key(32) || msg(32) || uint32be(proof.length) (70 bytes) with no raw proof bytes', () => {
     const proof = new Uint8Array(3732).fill(0xde);
     const elided = elideProofFrameData(key, msg, proof);
 
-    expect(elided).toHaveLength(68);
-    expect(elided.subarray(0, 32)).toEqual(key);
-    expect(elided.subarray(32, 64)).toEqual(msg);
+    expect(elided).toHaveLength(70);
+    expect(elided[0]).toBe(32);
+    expect(elided[1]).toBe(32);
+    expect(elided.subarray(2, 34)).toEqual(key);
+    expect(elided.subarray(34, 66)).toEqual(msg);
     // 3732 = 0x00000e94
-    expect(Array.from(elided.subarray(64, 68))).toEqual([0x00, 0x00, 0x0e, 0x94]);
+    expect(Array.from(elided.subarray(66, 70))).toEqual([0x00, 0x00, 0x0e, 0x94]);
     // Raw proof sentinel byte 0xde must not appear anywhere in the elided output
     expect(elided.includes(0xde)).toBe(false);
   });
@@ -57,9 +59,9 @@ describe('elideProofFrameData (EIP-8141 PR 12882)', () => {
     const elidedBase = elideProofFrameData(key, msg, new Uint8Array(baseLen).fill(0x55));
     const elidedPlus = elideProofFrameData(key, msg, new Uint8Array(baseLen + 1).fill(0x55));
 
-    expect(elidedMinus).toHaveLength(68);
-    expect(elidedBase).toHaveLength(68);
-    expect(elidedPlus).toHaveLength(68);
+    expect(elidedMinus).toHaveLength(70);
+    expect(elidedBase).toHaveLength(70);
+    expect(elidedPlus).toHaveLength(70);
 
     const dMinus = Buffer.from(keccak_256(elidedMinus)).toString('hex');
     const dBase = Buffer.from(keccak_256(elidedBase)).toString('hex');
@@ -72,11 +74,11 @@ describe('elideProofFrameData (EIP-8141 PR 12882)', () => {
 
   it('handles empty proof (length 0) and rejects invalid key/msg lengths', () => {
     const elidedEmpty = elideProofFrameData(key, msg, new Uint8Array(0));
-    expect(elidedEmpty).toHaveLength(68);
-    expect(Array.from(elidedEmpty.subarray(64, 68))).toEqual([0, 0, 0, 0]);
+    expect(elidedEmpty).toHaveLength(70);
+    expect(Array.from(elidedEmpty.subarray(66, 70))).toEqual([0, 0, 0, 0]);
 
     expect(() => elideProofFrameData(new Uint8Array(31), msg, new Uint8Array(10))).toThrow(StealthError);
-    expect(() => elideProofFrameData(key, new Uint8Array(33), new Uint8Array(10))).toThrow(StealthError);
+    expect(() => elideProofFrameData(key, new Uint8Array(65), new Uint8Array(10))).toThrow(StealthError);
     expect(() => elideProofFrameData(key, msg, 'not-bytes' as unknown as Uint8Array)).toThrow(StealthError);
   });
 });
@@ -136,27 +138,17 @@ describe('validateWireFrameFlags (EIP-8141 PR 12882)', () => {
   });
 });
 
-describe('domain-separated elided preimages (0x06 vs 0x06 || 0x00)', () => {
+describe('elided preimages (Hegota devnet-1: 0x06 || rlp(elided))', () => {
   // Minimal valid RLP list payload (0xf8 ... or 0xc4 0x01 0x02 0x03 0x04)
   const sampleRlpList = Uint8Array.of(0xc4, 0x01, 0x02, 0x03, 0x04);
 
-  it('tx-hash preimage starts with 0x06 || rlp, sig-hash preimage starts with 0x06 || 0x00 || rlp', () => {
+  it('tx-hash and sig-hash preimages both start with 0x06 || rlp(elided)', () => {
     const txPre = eip8141ElidedTxPreimage(sampleRlpList);
     const sigPre = eip8141ElidedSigPreimage(sampleRlpList);
 
-    expect(txPre[0]).toBe(0x06);
-    expect(txPre[1]).toBeGreaterThanOrEqual(0xc0);
+    expect(txPre[0]).toBe(FRAME_TX_TYPE);
     expect(txPre.subarray(1)).toEqual(sampleRlpList);
-
-    expect(sigPre[0]).toBe(0x06);
-    expect(sigPre[1]).toBe(0x00);
-    expect(sigPre.subarray(2)).toEqual(sampleRlpList);
-
-    // Structural non-collision: byte 1 is >= 0xc0 in txPre vs 0x00 in sigPre
-    expect(txPre[1]).not.toBe(sigPre[1]);
-    expect(Buffer.from(keccak_256(txPre)).toString('hex')).not.toBe(
-      Buffer.from(keccak_256(sigPre)).toString('hex'),
-    );
+    expect(sigPre).toEqual(txPre);
   });
 
   it('rejects empty or non-RLP-list payloads so domain separation cannot be bypassed', () => {

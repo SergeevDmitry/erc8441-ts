@@ -71,3 +71,17 @@ export function paymentTotal(announce: number, fund: number, spend: number): num
 export function cycleTotal(register: number, announce: number, fund: number, spend: number): number {
   return register + announce + fund + spend;
 }
+
+/**
+ * Hegota devnet-1 (`tests-hegota-devnet@v1.0.0`, commit `370d8cba`) protocol verifier
+ * constants for leanSPHINCS (`0x81a3`).
+ */
+export const LEANSPHINCS_DEVNET1_PK_BYTES = 40;
+export const LEANSPHINCS_DEVNET1_SIGNATURE_BYTES = 6772;
+export const HEGOTA_PROOF_FLOOR_GAS_PER_BYTE = 48;
+export const PROTOCOL_VERIFIER_LEANSPHINCS_GAS = 23_500;
+
+/** Hegota devnet-1 proof-byte calldata floor for a protocol verifier (`48 * proofBytes`). */
+export function hegotaProtocolProofFloorGas(proofBytes: number): number {
+  return HEGOTA_PROOF_FLOOR_GAS_PER_BYTE * proofBytes;
+}
