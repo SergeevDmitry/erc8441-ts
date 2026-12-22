@@ -2581,6 +2581,61 @@ const TX_INTRINSIC_GAS = 21000;
 - Throws: nothing, it is a constant.
 - Scheme: none
 
+### `LEANSPHINCS_DEVNET1_PK_BYTES`
+
+Hegota devnet-1 leanSPHINCS public key size in bytes (40 bytes).
+
+```ts
+const LEANSPHINCS_DEVNET1_PK_BYTES = 40;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `LEANSPHINCS_DEVNET1_SIGNATURE_BYTES`
+
+Hegota devnet-1 leanSPHINCS signature size in bytes (6772 bytes).
+
+```ts
+const LEANSPHINCS_DEVNET1_SIGNATURE_BYTES = 6772;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `HEGOTA_PROOF_FLOOR_GAS_PER_BYTE`
+
+Hegota devnet-1 proof calldata floor gas per proof byte (48 gas/byte).
+
+```ts
+const HEGOTA_PROOF_FLOOR_GAS_PER_BYTE = 48;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `PROTOCOL_VERIFIER_LEANSPHINCS_GAS`
+
+Hegota devnet-1 protocol verifier execution gas for `LEANSPHINCS_VERIFIER` (`0x81a3`).
+
+```ts
+const PROTOCOL_VERIFIER_LEANSPHINCS_GAS = 23500;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `hegotaProtocolProofFloorGas`
+
+Returns the Hegota devnet-1 proof-byte calldata floor for a protocol verifier (`48 * proofBytes`).
+
+```ts
+function hegotaProtocolProofFloorGas(proofBytes: number): number;
+```
+
+- Throws: nothing.
+- Scheme: none
+
 ## Proof frames (experimental)
 
 ### `buildMldsa44FrameProof`
@@ -2989,10 +3044,32 @@ const LEANSPHINCS_INPUT_LENGTH: number;
 
 ### `LEANSPHINCS_PK_LENGTH`
 
-leanSPHINCS public key: 18-byte `PK.seed` || 18-byte `PK.root` (EIP-8141 after PR 12912).
+leanSPHINCS public key: 20-byte `PK.seed` || 20-byte `PK.root` (Hegota devnet-1).
 
 ```ts
-const LEANSPHINCS_PK_LENGTH = 36;
+const LEANSPHINCS_PK_LENGTH = 40;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `LEANSPHINCS_MSG_LENGTH`
+
+leanSPHINCS message length in Hegota devnet-1 (40 bytes, matching `wideSigHash`).
+
+```ts
+const LEANSPHINCS_MSG_LENGTH = 40;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `LEANSPHINCS_CLAIM_LENGTHS`
+
+Claim length header bytes `[40, 40]` for `LEANSPHINCS_VERIFIER` input in Hegota devnet-1.
+
+```ts
+const LEANSPHINCS_CLAIM_LENGTHS: Readonly<Uint8Array>;
 ```
 
 - Throws: nothing, it is a constant.
@@ -3011,10 +3088,10 @@ const LEANSPHINCS_PROOF_LENGTH: number;
 
 ### `LEANSPHINCS_SIG_LENGTH`
 
-leanSPHINCS signature length in EIP-8141 after PR 12912.
+leanSPHINCS signature length in Hegota devnet-1.
 
 ```ts
-const LEANSPHINCS_SIG_LENGTH = 5646;
+const LEANSPHINCS_SIG_LENGTH = 6772;
 ```
 
 - Throws: nothing, it is a constant.
@@ -3537,4 +3614,173 @@ type FrameTxGasLimitCheck = {
 ```
 
 - Throws: nothing, it is a type.
+- Scheme: none
+
+### `SECP256K1_VERIFIER`
+
+Address of `SECP256K1_VERIFIER` in EIP-8141 / Hegota devnet-1 (`address(0x81a1)`).
+
+```ts
+const SECP256K1_VERIFIER: `0x${string}`;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SECP256K1_PROOF_LENGTH`
+
+Signature proof length for `SECP256K1_VERIFIER` (`r || s || v`, 65 bytes).
+
+```ts
+const SECP256K1_PROOF_LENGTH = 65;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SECP256K1_CLAIM_LENGTHS`
+
+Claim length header bytes `[32, 32]` for `SECP256K1_VERIFIER` input.
+
+```ts
+const SECP256K1_CLAIM_LENGTHS: Readonly<Uint8Array>;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `SECP256K1_INPUT_LENGTH`
+
+Total encoded input length for `SECP256K1_VERIFIER` (`2 + 32 + 32 + 65 = 131` bytes).
+
+```ts
+const SECP256K1_INPUT_LENGTH: number;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `encodeLeanSphincsVerifierInput`
+
+Encodes Hegota devnet-1 `LEANSPHINCS_VERIFIER` input: `0x28 || 0x28 || pk(40) || msg(40) || sig(6772)` (6854 bytes).
+
+```ts
+function encodeLeanSphincsVerifierInput(pk: Uint8Array, msg: Uint8Array, sig: Uint8Array): Uint8Array;
+```
+
+- Throws: `invalid-length`, `invalid-key`.
+- Scheme: none
+
+### `parseLeanSphincsVerifierInput`
+
+Parses a 6854-byte Hegota devnet-1 `LEANSPHINCS_VERIFIER` input back into `{ pk, msg, sig }`.
+
+```ts
+function parseLeanSphincsVerifierInput(input: Uint8Array): {
+    pk: Uint8Array;
+    msg: Uint8Array;
+    sig: Uint8Array;
+};
+```
+
+- Throws: `invalid-length`, `invalid-key`.
+- Scheme: none
+
+### `wideSigHash`
+
+Hegota devnet-1 40-byte frame signature hash (`SHAKE256(signingPreimage, 40)`).
+
+```ts
+function wideSigHash(signingPreimage: Uint8Array): Uint8Array;
+```
+
+- Throws: `invalid-abi`.
+- Scheme: none
+
+### `canonicalSigHash`
+
+Hegota devnet-1 canonical 32-byte frame signature hash and transaction hash (first 32 bytes of `wideSigHash(signingPreimage)`).
+
+```ts
+function canonicalSigHash(signingPreimage: Uint8Array): Uint8Array;
+```
+
+- Throws: `invalid-abi`.
+- Scheme: none
+
+### `TX_FRAME_INTRINSIC`
+
+Hegota devnet-1 base intrinsic gas for frame transactions (`12000`).
+
+```ts
+const TX_FRAME_INTRINSIC = 12000;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `TX_PER_FRAME`
+
+Hegota devnet-1 per-frame gas cost (`475`).
+
+```ts
+const TX_PER_FRAME = 475;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `TX_FRAME_FLOOR_PER_BYTE`
+
+Hegota devnet-1 calldata floor gas per encoded frame byte (`64`).
+
+```ts
+const TX_FRAME_FLOOR_PER_BYTE = 64;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `TX_FRAME_PROOF_FLOOR_PER_BYTE`
+
+Hegota devnet-1 proof floor gas per proof byte for protocol verifiers (`48`).
+
+```ts
+const TX_FRAME_PROOF_FLOOR_PER_BYTE = 48;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `PROTOCOL_VERIFIER_SECP256K1`
+
+Hegota devnet-1 protocol verifier execution gas for `SECP256K1_VERIFIER` (`3000`).
+
+```ts
+const PROTOCOL_VERIFIER_SECP256K1 = 3000;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `PROTOCOL_VERIFIER_LEANSPHINCS`
+
+Hegota devnet-1 protocol verifier execution gas for `LEANSPHINCS_VERIFIER` (`23500`).
+
+```ts
+const PROTOCOL_VERIFIER_LEANSPHINCS = 23500;
+```
+
+- Throws: nothing, it is a constant.
+- Scheme: none
+
+### `protocolProofFloorGas`
+
+Returns the protocol-verifier proof calldata floor gas in Hegota devnet-1 (`48 * proofBytes`).
+
+```ts
+function protocolProofFloorGas(proofBytes: number): number;
+```
+
+- Throws: `invalid-length`.
 - Scheme: none
