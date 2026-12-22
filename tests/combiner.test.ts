@@ -64,7 +64,7 @@ describe('hybrid combiner (V3-04 to V3-07)', () => {
   });
 
   it('rejects a field of the wrong length instead of concatenating it', () => {
-    expect(() => hybridCombine({ ...base, ct: base.ct.slice(1) })).toThrow(/1088 bytes/);
+    expect(() => hybridCombine({ ...base, ct: base.ct.slice(1) })).toThrow(/1568 bytes/);
     expect(() => hybridCombine({ ...base, epk: concatBytes(base.epk, new Uint8Array(1)) })).toThrow(/33 bytes/);
   });
 });

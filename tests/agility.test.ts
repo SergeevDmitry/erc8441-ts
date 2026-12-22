@@ -27,12 +27,12 @@ import { bytes, encodeArguments } from '../src/abi.ts';
 /** Not a registered ERC-5564 schemeId. Test-only. */
 const EXPERIMENTAL_ID = 0xfff1;
 
-const suite1024 = registerSuite(
+const suite768 = registerSuite(
   defineSuite({
     schemeId: EXPERIMENTAL_ID,
-    name: 'experimental (direct KEM, hybrid, ML-KEM-1024)',
-    kem: ML_KEM_1024,
-    combinerDomain: 'pq-stealth/hybrid-payment/v1/ML-KEM-1024',
+    name: 'experimental (direct KEM, hybrid, ML-KEM-768)',
+    kem: ML_KEM_768,
+    combinerDomain: 'pq-stealth/hybrid-payment/v1/ML-KEM-768',
   }),
 );
 
@@ -58,10 +58,10 @@ describe('KEM backends', () => {
     });
   });
 
-  it('the legacy wrappers are the ML-KEM-768 backend', () => {
+  it('the default wrappers are the ML-KEM-1024 backend', () => {
     const seed = new Uint8Array(64).fill(7);
 
-    expect(kemKeygen(seed).ek).toEqual(ML_KEM_768.keygen(seed).ek);
+    expect(kemKeygen(seed).ek).toEqual(ML_KEM_1024.keygen(seed).ek);
   });
 
   it.each([ML_KEM_768, ML_KEM_1024])('$name: round trip, implicit rejection, ek check', (kem) => {
@@ -87,8 +87,8 @@ describe('suites', () => {
   it('schemeId 3 keeps the ERC-8441 wire lengths', () => {
     expect(SCHEME_3).toMatchObject({
       schemeId: 3,
-      metaAddressLength: 1250,
-      ephemeralPubKeyLength: 1121,
+      metaAddressLength: 1634,
+      ephemeralPubKeyLength: 1601,
       keygenSeedLength: 128,
       trackingKeyLength: 96,
       combinerDomain: 'pq-stealth/hybrid-payment/v1',
@@ -98,8 +98,8 @@ describe('suites', () => {
   });
 
   it('a new suite derives its lengths from the backend', () => {
-    expect(suite1024).toMatchObject({ metaAddressLength: 1634, ephemeralPubKeyLength: 1601, trackingKeyLength: 96 });
-    expect(suiteFor(EXPERIMENTAL_ID)).toBe(suite1024);
+    expect(suite768).toMatchObject({ metaAddressLength: 1250, ephemeralPubKeyLength: 1121, trackingKeyLength: 96 });
+    expect(suiteFor(EXPERIMENTAL_ID)).toBe(suite768);
   });
 
   it('a registered schemeId or combiner domain is never replaced', () => {
@@ -121,19 +121,19 @@ describe('suites', () => {
 
 describe('end to end with a swapped KEM', () => {
   const master = new Uint8Array(32).fill(9);
-  const keys = deriveKeys(master, 0, suite1024);
-  const meta = decodeMetaAddress(keys.metaAddress, suite1024);
-  const scanner = bindScanner(keys.trackingKey, meta, suite1024);
+  const keys = deriveKeys(master, 0, suite768);
+  const meta = decodeMetaAddress(keys.metaAddress, suite768);
+  const scanner = bindScanner(keys.trackingKey, meta, suite768);
 
   it('derives different keys than schemeId 3 from the same master', () => {
-    expect(keys.metaAddress.length).toBe(1634);
+    expect(keys.metaAddress.length).toBe(1250);
     expect(deriveKeys(master).masterKey).not.toEqual(keys.masterKey);
   });
 
   it('pays, scans, and spends under the new suite', () => {
-    const payment = generateStealthAddress(keys.metaAddress, undefined, suite1024);
+    const payment = generateStealthAddress(keys.metaAddress, undefined, suite768);
 
-    expect(payment.ephemeralPubKey.length).toBe(1601);
+    expect(payment.ephemeralPubKey.length).toBe(1121);
 
     const announcement = {
       schemeId: EXPERIMENTAL_ID,
@@ -145,8 +145,8 @@ describe('end to end with a swapped KEM', () => {
 
     expect(match?.stealthAddress).toBe(payment.stealthAddress);
     expect(spendKey(keys.masterKey, match!).length).toBe(32);
-    expect(checkStealthAddress(payment.stealthAddress, payment.ephemeralPubKey, keys.trackingKey, meta.spendingPublicKey, suite1024)).toBe(true);
-    expect(computeStealthKey(payment.stealthAddress, payment.ephemeralPubKey, keys.trackingKey, keys.masterKey, suite1024)).toEqual(
+    expect(checkStealthAddress(payment.stealthAddress, payment.ephemeralPubKey, keys.trackingKey, meta.spendingPublicKey, suite768)).toBe(true);
+    expect(computeStealthKey(payment.stealthAddress, payment.ephemeralPubKey, keys.trackingKey, keys.masterKey, suite768)).toEqual(
       spendKey(keys.masterKey, match!),
     );
     expect(scanAnnouncement(scanner, { ...announcement, schemeId: 3 })).toBeNull();
@@ -155,20 +155,20 @@ describe('end to end with a swapped KEM', () => {
   it('keeps the suites apart: wrong lengths and wrong schemeIds are skips, not errors', () => {
     const s3 = generateRandomKeys();
     const s3Scanner = bindScanner(s3.trackingKey, decodeMetaAddress(s3.metaAddress));
-    const p1024 = generateStealthAddress(keys.metaAddress, undefined, suite1024);
+    const p1024 = generateStealthAddress(keys.metaAddress, undefined, suite768);
     const p3 = generateStealthAddress(s3.metaAddress);
 
     expect(scanAnnouncement(s3Scanner, { stealthAddress: p1024.stealthAddress, ephemeralPubKey: p1024.ephemeralPubKey, metadata: Uint8Array.of(p1024.viewTag) })).toBeNull();
     expect(scanAnnouncement(scanner, { stealthAddress: p3.stealthAddress, ephemeralPubKey: p3.ephemeralPubKey, metadata: Uint8Array.of(p3.viewTag) })).toBeNull();
-    expect(() => decodeMetaAddress(s3.metaAddress, suite1024)).toThrow(/1634 bytes/);
-    expect(() => generateStealthAddress(keys.metaAddress)).toThrow(/1250 bytes/);
+    expect(() => decodeMetaAddress(s3.metaAddress, suite768)).toThrow(/1250 bytes/);
+    expect(() => generateStealthAddress(keys.metaAddress)).toThrow(/1634 bytes/);
   });
 
   it('registry calldata validates per registered suite', () => {
-    expect(() => encodeRegisterKeys(new Uint8Array(1250), EXPERIMENTAL_ID)).toThrow(/1634 bytes/);
-    expect(encodeRegisterKeys(keys.metaAddress, EXPERIMENTAL_ID).length).toBeGreaterThan(2 * 1634);
+    expect(() => encodeRegisterKeys(new Uint8Array(1634), EXPERIMENTAL_ID)).toThrow(/1250 bytes/);
+    expect(encodeRegisterKeys(keys.metaAddress, EXPERIMENTAL_ID).length).toBeGreaterThan(2 * 1250);
 
     const ret = encodeArguments([bytes(keys.metaAddress)]);
-    expect(decodeStealthMetaAddressResult(ret, suite1024)?.encapsulationKey.length).toBe(1568);
+    expect(decodeStealthMetaAddressResult(ret, suite768)?.encapsulationKey.length).toBe(1184);
   });
 });

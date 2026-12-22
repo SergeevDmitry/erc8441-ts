@@ -7,15 +7,15 @@ import { SCHEME_3, type HybridSuite } from './suite.ts';
 export type CombinerInput = {
   /** `ECDH(esk, viewing_pk_ec).x`, 32 bytes. */
   ssEc: Uint8Array;
-  /** KEM shared secret, 32 bytes (ML-KEM-768 under schemeId 3). */
+  /** KEM shared secret, 32 bytes (ML-KEM-1024 under schemeId 3). */
   ssPq: Uint8Array;
   /** Ephemeral public key, 33 bytes compressed. */
   epk: Uint8Array;
-  /** KEM ciphertext as announced, 1088 bytes under schemeId 3. */
+  /** KEM ciphertext as announced, 1568 bytes under schemeId 3. */
   ct: Uint8Array;
   /** Recipient viewing public key, 33 bytes compressed. */
   viewingPublicKey: Uint8Array;
-  /** Recipient encapsulation key as registered, 1184 bytes under schemeId 3. */
+  /** Recipient encapsulation key as registered, 1568 bytes under schemeId 3. */
   encapsulationKey: Uint8Array;
 };
 

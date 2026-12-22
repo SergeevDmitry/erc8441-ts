@@ -40,7 +40,7 @@ describe('keys and seeds (V3-01, V3-02, V3-09, V3-10)', () => {
   it('V3-02a: with no equal component keygen succeeds', () => {
     const { spending_seed, delegated } = rows['V3-02a'].given;
 
-    expect(generateKeys(b(spending_seed + delegated)).metaAddress.length).toBe(1250);
+    expect(generateKeys(b(spending_seed + delegated)).metaAddress.length).toBe(1634);
   });
 
   it('V3-10: spending seed 0 and n are errors, n - 1 is accepted, viewing seed 0 is an error', () => {
@@ -62,7 +62,7 @@ describe('keys and seeds (V3-01, V3-02, V3-09, V3-10)', () => {
 });
 
 describe('meta-address (V3-03, V3-11, V3-12, V3-19)', () => {
-  const valid = rows['V3-11'].given.meta_addresses['1250'];
+  const valid = rows['V3-11'].given.meta_addresses['1634'];
 
   it('round-trips through bytes and the st: text form', () => {
     const meta = decodeMetaAddress(b(valid));
@@ -73,12 +73,12 @@ describe('meta-address (V3-03, V3-11, V3-12, V3-19)', () => {
     expect(parseMetaAddressUri(valid)).toEqual(meta);
   });
 
-  it('V3-11: lengths 1249 and 1251 are errors, 1250 is accepted', () => {
+  it('V3-11: lengths 1633 and 1635 are errors, 1634 is accepted', () => {
     const lengths = rows['V3-11'].given.meta_addresses;
 
-    expect(() => decodeMetaAddress(b(lengths['1249']))).toThrow(/1250 bytes/);
-    expect(() => decodeMetaAddress(b(lengths['1251']))).toThrow(/1250 bytes/);
-    expect(decodeMetaAddress(b(lengths['1250'])).encapsulationKey.length).toBe(1184);
+    expect(() => decodeMetaAddress(b(lengths['1633']))).toThrow(/1634 bytes/);
+    expect(() => decodeMetaAddress(b(lengths['1635']))).toThrow(/1634 bytes/);
+    expect(decodeMetaAddress(b(lengths['1634'])).encapsulationKey.length).toBe(1568);
   });
 
   it('V3-03: a compact 0x05 tag on the viewing key is an error at decode', () => {
@@ -96,13 +96,13 @@ describe('meta-address (V3-03, V3-11, V3-12, V3-19)', () => {
     const given = rows['V3-19'].given;
 
     expect(() => decodeMetaAddress(b(given.meta_address_invalid_ek))).toThrow(/encapsulation key check/);
-    expect(decodeMetaAddress(b(given.meta_address_valid_ek)).encapsulationKey.length).toBe(1184);
+    expect(decodeMetaAddress(b(given.meta_address_valid_ek)).encapsulationKey.length).toBe(1568);
   });
 
   it('rejects a schemeId 1 meta-address (66 bytes) instead of reading it as two keys', () => {
     const scheme1 = concatBytes(b(rows['V3-09'].expect.spending_pk), b(rows['V3-09'].expect.viewing_pk_ec));
 
-    expect(() => decodeMetaAddress(scheme1)).toThrow(/1250 bytes/);
-    expect(() => parseMetaAddressUri(`st:eth:${toHex(scheme1)}`)).toThrow(/1250 bytes/);
+    expect(() => decodeMetaAddress(scheme1)).toThrow(/1634 bytes/);
+    expect(() => parseMetaAddressUri(`st:eth:${toHex(scheme1)}`)).toThrow(/1634 bytes/);
   });
 });

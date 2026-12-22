@@ -23,11 +23,11 @@ describe('hash input sizes (docs/view-tag-hash-length.md)', () => {
     expect(spongePerms(DS_VIEW_TAG.length + 48, 136)).toBe(1); // SHAKE256
   });
 
-  it('combiner input: 18 permutations at rate 136, 24 at SHA3-384 rate 104', () => {
+  it('combiner input: 25 permutations at rate 136, 32 at SHA3-384 rate 104 (ML-KEM-1024)', () => {
     const k = SCHEME_3.kem;
     const n = DS_COMBINER.length + 32 + k.sharedSecretLength + 33 + k.ciphertextLength + 33 + k.encapsulationKeyLength;
-    expect(n).toBe(2430);
-    expect(spongePerms(n, 136)).toBe(18);
-    expect(spongePerms(n, 104)).toBe(24);
+    expect(n).toBe(3294);
+    expect(spongePerms(n, 136)).toBe(25);
+    expect(spongePerms(n, 104)).toBe(32);
   });
 });

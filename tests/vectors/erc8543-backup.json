@@ -58,10 +58,10 @@
     "label": "erc8441-ts/erc-8810-backup/erc-8441-scheme-3-master/v1",
     "master": "0x2c0288096d5b280a27d88b6d0711980e49335e66a2e7e43dca6defc0a58f6187",
     "keygenIndex": 0,
-    "metaAddressKeccak": "0x7670d8dd3d8eb1f0c6db9d190f6b30fc24f04296024749735ee30031230d5abb",
+    "metaAddressKeccak": "0xef39c8c0b71427527adba5ae9629c8538ae600f96ca4f12d74b15693425946e0",
     "spendingPublicKey": "0x03c253a74b58e19e3f61d68160ae9625dea8f842775f5eea1b2f536fc5286e0678",
     "viewingPublicKey": "0x021ee5ee1351331250104ee4dcae23bc309b240062092ef555e88298f1a3cdb730",
-    "encapsulationKeySha256": "0x19135ba1312f7656716c58e88e5dfd67d500b72e65646dcb10d5543c0848bac7"
+    "encapsulationKeySha256": "0x2d02d9f06b677a1ea41ea82ad20e18c6631e433574fb5a26fd3903d17d2a79fe"
   },
   "phrase": {
     "source": "ERC-8543 Test Cases, E from a BIP-39 phrase by ERC-8499",

@@ -114,38 +114,35 @@ function mlKem(name: string, hpkeKemId: number, k: number, ciphertextLength: num
   return Object.freeze(kem);
 }
 
-/** ML-KEM-768 (FIPS 203 category 3). The KEM of ERC-8441 `schemeId` 3. */
+/** ML-KEM-768 (FIPS 203 category 3). Shipped as a second backend (formerly ERC-8441 draft schemeId 3). */
 export const ML_KEM_768: Kem = mlKem('ML-KEM-768', 0x0041, 3, 1088, ml_kem768);
 
-/**
- * ML-KEM-1024 (FIPS 203 category 5). Not part of ERC-8441. Shipped as a second backend to show
- * that a KEM swap is a new suite and new vectors, not a code change in the scheme.
- */
+/** ML-KEM-1024 (FIPS 203 category 5). The KEM of ERC-8441 `schemeId` 3 (PR #2410). */
 export const ML_KEM_1024: Kem = mlKem('ML-KEM-1024', 0x0042, 4, 1568, ml_kem1024);
 
-// The schemeId 3 constants and the ML-KEM-768 backend must agree.
+// The schemeId 3 constants and the ML-KEM-1024 backend must agree.
 if (
-  ML_KEM_768.encapsulationKeyLength !== EK_LENGTH ||
-  ML_KEM_768.ciphertextLength !== CT_LENGTH ||
-  ML_KEM_768.seedLength !== KEM_SEED_LENGTH ||
-  ML_KEM_768.sharedSecretLength !== SHARED_SECRET_LENGTH
+  ML_KEM_1024.encapsulationKeyLength !== EK_LENGTH ||
+  ML_KEM_1024.ciphertextLength !== CT_LENGTH ||
+  ML_KEM_1024.seedLength !== KEM_SEED_LENGTH ||
+  ML_KEM_1024.sharedSecretLength !== SHARED_SECRET_LENGTH
 ) {
-  throw new Error('ML-KEM-768 backend does not match the schemeId 3 constants');
+  throw new Error('ML-KEM-1024 backend does not match the schemeId 3 constants');
 }
 
-/** ML-KEM-768 encapsulation key check (schemeId 3). */
+/** ML-KEM-1024 encapsulation key check (schemeId 3). */
 export function isValidEncapsulationKey(ek: Uint8Array): boolean {
-  return ML_KEM_768.isValidEncapsulationKey(ek);
+  return ML_KEM_1024.isValidEncapsulationKey(ek);
 }
 
-export function assertEncapsulationKey(ek: Uint8Array, kem: Kem = ML_KEM_768): void {
+export function assertEncapsulationKey(ek: Uint8Array, kem: Kem = ML_KEM_1024): void {
   if (!kem.isValidEncapsulationKey(ek)) {
     throw new StealthError('invalid-encapsulation-key', 'ek fails the FIPS 203 encapsulation key check');
   }
 }
 
 /** `ML-KEM.KeyGen_internal(d, z)` from the 64-byte seed `d || z`. `dk` is the expanded key. */
-export function kemKeygen(seed: Uint8Array, kem: Kem = ML_KEM_768): { ek: Uint8Array; dk: Uint8Array } {
+export function kemKeygen(seed: Uint8Array, kem: Kem = ML_KEM_1024): { ek: Uint8Array; dk: Uint8Array } {
   return kem.keygen(seed);
 }
 
@@ -153,14 +150,14 @@ export function kemKeygen(seed: Uint8Array, kem: Kem = ML_KEM_768): { ek: Uint8A
  * `ML-KEM.Encaps(ek)`. Pass `m` only in tests: it selects `Encaps_internal(ek, m)`, which pins
  * `ct` and `ss_pq` for the conformance vectors.
  */
-export function kemEncapsulate(ek: Uint8Array, m?: Uint8Array, kem: Kem = ML_KEM_768): { ct: Uint8Array; ssPq: Uint8Array } {
+export function kemEncapsulate(ek: Uint8Array, m?: Uint8Array, kem: Kem = ML_KEM_1024): { ct: Uint8Array; ssPq: Uint8Array } {
   const { ct, ss } = kem.encapsulate(ek, m);
 
   return { ct, ssPq: ss };
 }
 
 /** `ML-KEM.Decaps(dk, ct)`. Never fails on a well-formed `ct`: ML-KEM rejects implicitly. */
-export function kemDecapsulate(ct: Uint8Array, dk: Uint8Array, kem: Kem = ML_KEM_768): Uint8Array {
+export function kemDecapsulate(ct: Uint8Array, dk: Uint8Array, kem: Kem = ML_KEM_1024): Uint8Array {
   assertLength(ct, kem.ciphertextLength, `${kem.name} ciphertext`);
 
   return kem.decapsulate(ct, dk);

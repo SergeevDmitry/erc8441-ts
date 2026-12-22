@@ -9,7 +9,8 @@ import { createReceiver, deduplicationKey, scanAnnouncementsByChain, type ChainA
 import { normalizeChainId, scanAnnouncement, scanAnnouncements, type Scanner } from '../src/scanner.ts';
 import { createScannerSet, scanLog } from '../src/selection.ts';
 import { generateStealthAddress } from '../src/sender.ts';
-import { acvp, b, section2 } from './vectors.ts';
+import acvp1024 from './vectors/ml-kem-1024-acvp.json' with { type: 'json' };
+import { b, section2 } from './vectors.ts';
 
 const rows = section2.vectors;
 const v09 = rows['V3-09'];
@@ -20,14 +21,14 @@ const BASE_CHAIN_ID = 8453n;
 
 /** Build the V3-17 scanner from the official ACVP decapsulation key and V3-09 keys. */
 function v17Scanner(): Scanner {
-  const dk = b(acvp.decapsulation.find((row) => row.tcId === v17.given.acvp_decapsulation_tcId)!.dk);
+  const dk = b(acvp1024.decapsulation.find((row) => row.tcId === v17.given.acvp_decapsulation_tcId)!.dk);
   const viewingKey = b(v17.given.viewing_ec);
 
   return {
     viewingKey,
     viewingPublicKey: publicKeyOf(viewingKey),
     spendingPublicKey: b(v17.given.spending_pk),
-    encapsulationKey: dk.slice(1152, 2336),
+    encapsulationKey: b(v17.given.ek),
     decapsulationKey: dk,
   };
 }

@@ -60,11 +60,11 @@ describe('scheme 3 known-answer vectors', () => {
     expect(new Set(file.vectors.map((v) => v.id)).size).toBe(file.vectors.length);
     for (const v of file.vectors) {
       expect(fromHex(v.seed)).toHaveLength(128);
-      expect(fromHex(v.metaAddress)).toHaveLength(1250);
+      expect(fromHex(v.metaAddress)).toHaveLength(1634);
       expect(fromHex(v.trackingKey)).toHaveLength(96);
       expect(fromHex(v.esk)).toHaveLength(32);
       expect(fromHex(v.m)).toHaveLength(32);
-      expect(fromHex(v.ephemeralPubKey)).toHaveLength(1121);
+      expect(fromHex(v.ephemeralPubKey)).toHaveLength(1601);
       expect(fromHex(v.stealthKey)).toHaveLength(32);
       expect(Number.isInteger(v.viewTag) && v.viewTag >= 0 && v.viewTag <= 255).toBe(true);
     }

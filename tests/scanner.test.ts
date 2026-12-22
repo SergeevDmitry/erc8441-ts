@@ -8,25 +8,29 @@ import { computeStealthKey, checkStealthAddress, spendKey } from '../src/methods
 import { bindScanner, createScanner, scanAnnouncement, scanAnnouncements, type Scanner } from '../src/scanner.ts';
 import { generateStealthAddress } from '../src/sender.ts';
 import { publicKeyOf } from '../src/curve.ts';
-import { acvp, b, rustPayment, section2 } from './vectors.ts';
+import { DS_COMBINER } from '../src/constants.ts';
+import { ML_KEM_768 } from '../src/kem.ts';
+import { defineSuite, SCHEME_NAME } from '../src/suite.ts';
+import acvp1024 from './vectors/ml-kem-1024-acvp.json' with { type: 'json' };
+import { b, rustPayment, section2 } from './vectors.ts';
 
 const rows = section2.vectors;
 const v09 = rows['V3-09'];
 const SEED = b(rows['V3-01'].given.seeds['128']);
 const keys = generateKeys(SEED);
 const esk = b(rows['V3-04'].given.esk);
-const m = b(acvp.encapsulation[0]!.m);
+const m = b(rows['V3-06'].given.m);
 
-/** A scanner whose KEM key is an ACVP expanded dk, which V3-14 and V3-17 use. */
-function acvpScanner(tcId: number): Scanner {
-  const dk = b(acvp.decapsulation.find((row) => row.tcId === tcId)!.dk);
+/** A scanner whose KEM key is an ACVP expanded ML-KEM-1024 dk, which V3-14 and V3-17 reference. */
+function acvpScanner(row: { given: { acvp_decapsulation_tcId: number; ek: string } }): Scanner {
+  const dk = b(acvp1024.decapsulation.find((r) => r.tcId === row.given.acvp_decapsulation_tcId)!.dk);
   const viewingKey = keys.trackingKey.slice(0, 32);
 
   return {
     viewingKey,
     viewingPublicKey: publicKeyOf(viewingKey),
     spendingPublicKey: b(v09.expect.spending_pk),
-    encapsulationKey: dk.slice(1152, 2336),
+    encapsulationKey: b(row.given.ek),
     decapsulationKey: dk,
   };
 }
@@ -40,7 +44,7 @@ function announce(testing: boolean = true): { stealthAddress: string; ephemeralP
 describe('scanner (V3-14, V3-17)', () => {
   it('V3-14: a modified ciphertext decapsulates to a value and the view tag skips it', () => {
     const row = rows['V3-14'];
-    const scanner = acvpScanner(row.given.acvp_decapsulation_tcId);
+    const scanner = acvpScanner(row);
     const { stealthAddress, ephemeralPubKey, metadata } = row.given.announcement;
     const epk = b(ephemeralPubKey).slice(0, 33);
 
@@ -59,7 +63,7 @@ describe('scanner (V3-14, V3-17)', () => {
 
   it('V3-17: the announced address decides: honest matches, a lie is skipped', () => {
     const row = rows['V3-17'];
-    const scanner = acvpScanner(row.given.acvp_decapsulation_tcId);
+    const scanner = acvpScanner(row);
     const { ephemeralPubKey, metadata } = row.given.announcement;
     const honest = scanAnnouncement(scanner, { stealthAddress: row.given.stealthAddress_honest, ephemeralPubKey: b(ephemeralPubKey), metadata: b(metadata) });
 
@@ -77,14 +81,14 @@ describe('malformed announcements are skips, not errors (V3-15, V3-18)', () => {
     expect(scanAnnouncement(scanner, good)!.stealthAddress).toBe(good.stealthAddress);
   });
 
-  it('V3-15: only a 1121-byte ephemeralPubKey with at least 1 byte of metadata is processed', () => {
+  it('V3-15: only a 1601-byte ephemeralPubKey with at least 1 byte of metadata is processed', () => {
     const resize = (bytes: Uint8Array, length: number): Uint8Array => concatBytes(bytes.slice(0, length), new Uint8Array(Math.max(0, length - bytes.length)).fill(0x11));
     const tail = new Uint8Array(56).fill(0x11);
 
     for (const length of rows['V3-15'].given.ephemeralPubKey_lengths) {
       const outcome = scanAnnouncement(scanner, { ...good, ephemeralPubKey: resize(good.ephemeralPubKey, length) });
 
-      expect(outcome !== null).toBe(length === 1121);
+      expect(outcome !== null).toBe(length === 1601);
     }
 
     expect(scanAnnouncement(scanner, { ...good, metadata: new Uint8Array(0) })).toBeNull();
@@ -198,14 +202,55 @@ describe('scanner construction and ERC-5564 methods', () => {
   });
 });
 
-describe('cross-implementation: a payment emitted by the Rust reference (kohaku-rs fixture)', () => {
+describe('end-to-end ACVP FIPS203-tr1 group 5 (V3-20)', () => {
+  const row = rows['V3-20'];
+
+  it.each(Object.keys(row.given) as Array<keyof typeof row.given>)('V3-20 tcId %s: keygen, announce, scan, and stealth_sk match', (tcId) => {
+    const given = row.given[tcId];
+    const expected = row.expect[tcId];
+
+    const account = generateKeys(b(given.keygen_seed));
+    expect(toHex(account.metaAddress)).toBe(`0x${expected.meta_address}`);
+    expect(toHex(account.trackingKey)).toBe(`0x${expected.tracking}`);
+    expect(toHex(account.masterKey)).toBe(`0x${expected.master}`);
+
+    const announceSeed = b(given.announce_seed);
+    const generated = generateStealthAddress(account.metaAddress, {
+      ephemeralSecretKey: announceSeed.slice(0, 32),
+      encapsulationRandomness: announceSeed.slice(32, 64),
+    });
+    expect(generated.stealthAddress.toLowerCase()).toBe(`0x${expected.announcement.stealthAddress}`);
+    expect(toHex(generated.ephemeralPubKey)).toBe(`0x${expected.announcement.ephemeralPubKey}`);
+    expect(toHex(Uint8Array.of(generated.viewTag))).toBe(`0x${expected.announcement.metadata}`);
+
+    const scanner = bindScanner(account.trackingKey, decodeMetaAddress(account.metaAddress));
+    const match = scanAnnouncement(scanner, {
+      schemeId: 3,
+      stealthAddress: expected.announcement.stealthAddress,
+      ephemeralPubKey: b(expected.announcement.ephemeralPubKey),
+      metadata: b(expected.announcement.metadata),
+    });
+    expect(match).not.toBeNull();
+    expect(toHex(match!.sharedSecret)).toBe(`0x${expected.ss}`);
+    expect(toHex(spendKey(account.masterKey, match!))).toBe(`0x${expected.stealth_sk}`);
+    expect(toHex(computeStealthKey(
+      expected.announcement.stealthAddress,
+      b(expected.announcement.ephemeralPubKey),
+      account.trackingKey,
+      account.masterKey,
+    ))).toBe(`0x${expected.stealth_sk}`);
+  });
+});
+
+describe('cross-implementation: a payment emitted by the Rust reference (kohaku-rs ML-KEM-768 fixture)', () => {
   it('our keygen reproduces its meta-address, our scanner matches, our spend key equals its key', () => {
+    const scheme3Draft768 = defineSuite({ schemeId: 3, name: SCHEME_NAME, kem: ML_KEM_768, combinerDomain: DS_COMBINER });
     const seed = Uint8Array.from({ length: 128 }, (_, i) => (i * 7 + 3) & 0xff);
-    const account = generateKeys(seed);
+    const account = generateKeys(seed, scheme3Draft768);
 
     expect(toHex(account.metaAddress)).toBe(rustPayment.meta_address);
 
-    const scanner = bindScanner(account.trackingKey, decodeMetaAddress(account.metaAddress));
+    const scanner = bindScanner(account.trackingKey, decodeMetaAddress(account.metaAddress, scheme3Draft768), scheme3Draft768);
     const match = scanAnnouncement(scanner, {
       schemeId: rustPayment.scheme_id,
       stealthAddress: rustPayment.stealth_address,

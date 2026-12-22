@@ -11,15 +11,15 @@
     }
   },
   "expect": {
-    "meta_address_sha256": "0xf8f1ba2f9ea5fc4d2fb2271fe521ee95e9069036a6f46ada80983a58ae218051",
+    "meta_address_sha256": "0x719cf2055c7276f36073d67744e51b4fd3c8e56f1afed1d532f91fcddc114b18",
     "tracking_key": "0x97777180846dda5b302913a4cf44930c7124bcc7398a000e0803dfc4c4fd660c43ae211d328b237e77a9895fc79ba59daf37801e2c3b51d2e2913fd04c3f0c71edcbfb795534e96c63d04068000b76fda660c9c003bb592794487f1690457064",
-    "stealth_address": "0x5889ECdd30DA7b74FE49F291c3f1B46e33e8A2e2",
-    "view_tag": 45,
-    "ephemeral_pub_key_sha256": "0x4b0bc6d1000a714116d47cfd7452fc987022962b65d738d8b79891950a3bf6a0",
-    "ephemeral_pub_key_length": 1121,
-    "metadata": "0x2deeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee000000000000000000000000000000000000000000000000016345785d8a0000",
-    "announce_calldata_sha256": "0x88b322446418334d93619c39fd8e62433c3fea838f0c8f552c55ccfd4e22e95c",
+    "stealth_address": "0xB15178aDD6415C03c4cfcD14E3cdF1627d895A5d",
+    "view_tag": 210,
+    "ephemeral_pub_key_sha256": "0x5ebb4301c2d01940aa6bbc7908b621b652fef321ad561077a3412bbbec378fe4",
+    "ephemeral_pub_key_length": 1601,
+    "metadata": "0xd2eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee000000000000000000000000000000000000000000000000016345785d8a0000",
+    "announce_calldata_sha256": "0xadef0c6c04e8a4f08809fe4a93b4c6a6efb600d98cb119e781d5f13e29f3b45f",
     "scanner_finds": true,
-    "stealth_sk": "0x7b99ab0a02a6c05468f57927a7eb74e4758d57513ef7ee322c0260b3edf282f1"
+    "stealth_sk": "0x09b9b3f5b5ebac7299e8631ea754e7e0bd2405c3ad68085cddbfd074fb4d5f48"
   }
 }

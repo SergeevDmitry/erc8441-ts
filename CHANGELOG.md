@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (22 December 2026)
+
+Changed (ERC-8441 ML-KEM-1024 migration, ethereum/ERCs PR 2410 merged, breaking)
+- `SCHEME_3` (`schemeId = 3`) moved from ML-KEM-768 to ML-KEM-1024 (FIPS 203 category 5).
+- Updated wire constants: `EK_LENGTH = 1568` (was 1184), `CT_LENGTH = 1568` (was 1088), `META_ADDRESS_LENGTH = 1634` (was 1250), `EPHEMERAL_PUBKEY_LENGTH = 1601` (was 1121).
+- Default KEM wrappers (`isValidEncapsulationKey`, `assertEncapsulationKey`, `kemKeygen`, `kemEncapsulate`, `kemDecapsulate`) now default to `ML_KEM_1024`. `ML_KEM_768` remains exported as a secondary backend.
+- Verified `stealthKeyFor` / `computeStealthKey` / `spendKey` enforce the normative Section 2.6 MUST check that `address(stealth_sk * G) == stealthAddress`.
+- Updated `tests/vectors/section-2.json` to all 24 official PR #2410 vectors (`V3-01` through `V3-20`, including all 5 ACVP FIPS203-tr1 group 5 end-to-end cases in `V3-20`), added `tests/vectors/ml-kem-1024-acvp.json` for `V3-14`/`V3-17` decapsulation keys, and regenerated all conformance, known-answer, invalid-input, spec-trace, retired-suite, stale-meta, and ERC-8543 backup vectors.
+
 
 Fixed (scanLog, multiple chains)
 - `scanLog` keyed its entries by scheme and stealth address only, so the same announcement seen on two chains with a `chainId` each (ERC-8441 section 2.5) collapsed into one entry: the second chain's payment was dropped and its metadata merged into the first. It now keys by scheme, `chainId` when present, and address, like `scanAnnouncements` and `scanAnnouncementsByChain`. A feed without `chainId` behaves as before. Test: `tests/multichain-dedup.test.ts`, fails on the old code.

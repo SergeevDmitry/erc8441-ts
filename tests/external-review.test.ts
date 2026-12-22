@@ -64,9 +64,9 @@ describe('point 1: encodeAnnounce refuses what no scanner can find', () => {
   });
 
   it('rejects a truncated ephemeralPubKey under schemeId 3 (ct gone, payment never found)', () => {
-    expect(() => encodeAnnounce({ ...good, ephemeralPubKey: good.ephemeralPubKey.slice(0, 33) })).toThrow(/1121 bytes/);
-    expect(() => encodeAnnounce({ ...good, ephemeralPubKey: good.ephemeralPubKey.slice(0, 1120) })).toThrow(/1121 bytes/);
-    expect(() => encodeAnnounce({ ...good, ephemeralPubKey: concatBytes(good.ephemeralPubKey, Uint8Array.of(0)) })).toThrow(/1121 bytes/);
+    expect(() => encodeAnnounce({ ...good, ephemeralPubKey: good.ephemeralPubKey.slice(0, 33) })).toThrow(/1601 bytes/);
+    expect(() => encodeAnnounce({ ...good, ephemeralPubKey: good.ephemeralPubKey.slice(0, 1120) })).toThrow(/1601 bytes/);
+    expect(() => encodeAnnounce({ ...good, ephemeralPubKey: concatBytes(good.ephemeralPubKey, Uint8Array.of(0)) })).toThrow(/1601 bytes/);
     expect(() => encodeAnnounce({ ...good, ephemeralPubKey: new Uint8Array(0) })).toThrow(StealthError);
   });
 

@@ -55,8 +55,8 @@ const badMeta: Record<string, Uint8Array> = {
 };
 
 describe('key validation: meta-address entry points reject bad keys', () => {
-  it('the valid meta-address is 1250 bytes and passes every entry point', () => {
-    expect(meta.length).toBe(1250);
+  it('the valid meta-address is 1634 bytes and passes every entry point', () => {
+    expect(meta.length).toBe(1634);
     expect(codeOf(() => decodeMetaAddress(meta))).toBe('accepted');
     expect(codeOf(() => generateStealthAddress(meta))).toBe('accepted');
     expect(codeOf(() => encodeRegisterKeys(meta))).toBe('accepted');
@@ -92,7 +92,7 @@ describe('key validation: meta-address entry points reject bad keys', () => {
       '0x' + word(32) + word(data.length) + Buffer.from(data).toString('hex').padEnd(Math.ceil(data.length / 32) * 64, '0');
 
     expect(decodeStealthMetaAddressResult(encodeReturn(new Uint8Array()))).toBeNull();
-    expect(decodeStealthMetaAddressResult(encodeReturn(meta))?.encapsulationKey.length).toBe(1184);
+    expect(decodeStealthMetaAddressResult(encodeReturn(meta))?.encapsulationKey.length).toBe(1568);
     expect(codeOf(() => decodeStealthMetaAddressResult(encodeReturn(bad)))).toBe('invalid-point');
   });
 });

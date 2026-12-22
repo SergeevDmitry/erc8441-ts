@@ -26,7 +26,7 @@ describe('ERC-8441 conformance suite', () => {
     const strict: Erc8441Adapter = {
       ...own,
       scan: (k, a) => {
-        if (a.ephemeralPubKey.length !== 2 + 2 * 1121 || a.metadata.length < 4) throw new Error('bad announcement');
+        if (a.ephemeralPubKey.length !== 2 + 2 * 1601 || a.metadata.length < 4) throw new Error('bad announcement');
 
         return own.scan(k, a);
       },
@@ -64,7 +64,7 @@ describe('ERC-8441 conformance suite', () => {
   });
 
   it('catches a scanner that ignores the view tag and the announced address', async () => {
-    const loose: Erc8441Adapter = { ...own, scan: async (k, a) => (await own.scan(k, a)) || a.ephemeralPubKey.length === 2 + 2 * 1121 };
+    const loose: Erc8441Adapter = { ...own, scan: async (k, a) => (await own.scan(k, a)) || a.ephemeralPubKey.length === 2 + 2 * 1601 };
 
     expect(await failing(loose)).toEqual(expect.arrayContaining(['S03', 'S04', 'S06']));
   });

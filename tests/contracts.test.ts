@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { selector } from '../src/abi.ts';
+import { address, bytes, encodeCall, selector, uint256 } from '../src/abi.ts';
+import { DS_COMBINER } from '../src/constants.ts';
+import { ML_KEM_768 } from '../src/kem.ts';
+import { generateKeys } from '../src/keys.ts';
+import { generateStealthAddress } from '../src/sender.ts';
+import { defineSuite, SCHEME_NAME } from '../src/suite.ts';
 import { toHex } from '../src/bytes.ts';
 import {
   ANNOUNCEMENT_TOPIC,
@@ -22,29 +27,39 @@ describe('calldata matches an independent encoder (viem, see tests/vectors/abi-o
     expect(ANNOUNCEMENT_TOPIC).toBe(abiOracle.announcementTopic);
   });
 
-  it('announce(3, address, epk || ct, metadata) for the Rust payment', () => {
-    const call = {
-      stealthAddress: rustPayment.stealth_address,
-      ephemeralPubKey: b(rustPayment.ephemeral_pub_key),
-      metadata: b(rustPayment.metadata),
-    };
+  it('announce(3, address, epk || ct, metadata) matches viem ABI layout and schemeId 3 ML-KEM-1024 validation', () => {
+    // Frozen viem oracle for the pre-PR#2410 ML-KEM-768 Rust fixture checks raw ABI encoding
+    expect(
+      toHex(encodeCall('announce(uint256,address,bytes,bytes)', [
+        uint256(3n),
+        address(rustPayment.stealth_address),
+        bytes(b(rustPayment.ephemeral_pub_key)),
+        bytes(b(rustPayment.metadata)),
+      ])),
+    ).toBe(abiOracle.announceCalldata);
 
-    expect(encodeAnnounce(call)).toBe(abiOracle.announceCalldata);
-    expect(encodeAnnounce({ ...call, schemeId: 3 })).toBe(abiOracle.announceCalldata);
+    // Current schemeId 3 (ML-KEM-1024, 1601 B ephemeralPubKey)
+    const keys = generateKeys(Uint8Array.from({ length: 128 }, (_, i) => (i * 7 + 3) & 0xff));
+    const gen = generateStealthAddress(keys.metaAddress);
+    const call = { stealthAddress: gen.stealthAddress, ephemeralPubKey: gen.ephemeralPubKey, metadata: Uint8Array.of(gen.viewTag) };
+    expect(encodeAnnounce(call)).toBe(encodeAnnounce({ ...call, schemeId: 3 }));
   });
 
   it('registerKeys(3, meta) and the empty clear of a schemeId 1 entry', () => {
-    expect(encodeRegisterKeys(b(rustPayment.meta_address))).toBe(abiOracle.registerKeysCalldata);
+    expect(toHex(encodeCall('registerKeys(uint256,bytes)', [uint256(3n), bytes(b(rustPayment.meta_address))]))).toBe(abiOracle.registerKeysCalldata);
+    const keys = generateKeys(Uint8Array.from({ length: 128 }, (_, i) => (i * 7 + 3) & 0xff));
+    expect(encodeRegisterKeys(keys.metaAddress)).toBe(toHex(encodeCall('registerKeys(uint256,bytes)', [uint256(3n), bytes(keys.metaAddress)])));
     expect(encodeRegisterKeys(new Uint8Array(0), 1)).toBe(abiOracle.clearKeysCalldata);
   });
 
   it('refuses to register an invalid schemeId 3 meta-address', () => {
-    expect(() => encodeRegisterKeys(new Uint8Array(66))).toThrow(/1250 bytes/);
+    expect(() => encodeRegisterKeys(new Uint8Array(66))).toThrow(/1634 bytes/);
   });
 
   it('stealthMetaAddressOf(registrant, 3) and its result', () => {
+    const scheme3Draft768 = defineSuite({ schemeId: 3, name: SCHEME_NAME, kem: ML_KEM_768, combinerDomain: DS_COMBINER });
     expect(encodeStealthMetaAddressOf(abiOracle.caller)).toBe(abiOracle.stealthMetaAddressOfCalldata);
-    expect(toHex(decodeStealthMetaAddressResult(abiOracle.stealthMetaAddressOfResult)!.spendingPublicKey)).toBe(rustPayment.meta_address.slice(0, 68));
+    expect(toHex(decodeStealthMetaAddressResult(abiOracle.stealthMetaAddressOfResult, scheme3Draft768)!.spendingPublicKey)).toBe(rustPayment.meta_address.slice(0, 68));
     expect(decodeStealthMetaAddressResult(abiOracle.emptyResult)).toBeNull();
   });
 });

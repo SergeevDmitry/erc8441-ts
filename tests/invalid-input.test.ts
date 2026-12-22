@@ -184,7 +184,7 @@ describe('invalid-input vectors', () => {
     }
 
     expect(file.slip0028).toMatch(/SLIP-0028 is not implemented/);
-    expect(file.base.metaAddress).toHaveLength(2 + 1250 * 2);
+    expect(file.base.metaAddress).toHaveLength(2 + 1634 * 2);
     expect(file.vectors.length).toBeGreaterThanOrEqual(60);
   });
 

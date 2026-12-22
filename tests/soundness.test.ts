@@ -81,7 +81,7 @@ describe('S3 hybrid binding: breaking either component alone breaks the match', 
   it('a flipped bit in the ML-KEM half (ciphertext) is skipped (implicit rejection gives an unrelated ss_pq)', () => {
     const a = pay();
 
-    for (const at of [33, 33 + 500, 33 + 1087]) {
+    for (const at of [33, 33 + 500, 33 + 1567]) {
       expect(scanAnnouncement(aliceScanner, { ...a, ephemeralPubKey: flip(a.ephemeralPubKey, at) })).toBeNull();
     }
   });
@@ -92,7 +92,7 @@ describe('S4 combiner: every input field is bound, and the domain separator is b
     ssEc: randomBytes(32),
     ssPq: randomBytes(32),
     epk: publicKeyOf(secp256k1.utils.randomSecretKey()),
-    ct: randomBytes(1088),
+    ct: randomBytes(1568),
     viewingPublicKey: publicKeyOf(secp256k1.utils.randomSecretKey()),
     encapsulationKey: decodeMetaAddress(alice.metaAddress).encapsulationKey,
   });

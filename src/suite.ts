@@ -1,6 +1,6 @@
 import { DS_COMBINER, POINT_LENGTH, SCALAR_LENGTH, SCHEME_ID } from './constants.ts';
 import { StealthError } from './errors.ts';
-import { ML_KEM_768, type Kem } from './kem.ts';
+import { ML_KEM_1024, type Kem } from './kem.ts';
 
 /**
  * A hybrid suite: secp256k1 ECDH combined with one KEM backend, bound to one ERC-5564 `schemeId`.
@@ -11,7 +11,7 @@ import { ML_KEM_768, type Kem } from './kem.ts';
  * A suite is frozen once registered, so historical announcements keep their derivation rules.
  */
 export type HybridSuite = {
-  /** ERC-5564 `schemeId`. 3 is ERC-8441 with ML-KEM-768. */
+  /** ERC-5564 `schemeId`. 3 is ERC-8441 with ML-KEM-1024. */
   readonly schemeId: number;
   /** Bound into the HKDF keygen derivation (`deriveKeys`). */
   readonly name: string;
@@ -81,11 +81,11 @@ export function defineSuite(definition: SuiteDefinition): HybridSuite {
 /** `SchemeId3::NAME` in the Rust crates. It is bound into the derivation. */
 export const SCHEME_NAME = 'schemeId 3 (direct KEM, hybrid)';
 
-/** ERC-8441 `schemeId` 3: secp256k1 ECDH + ML-KEM-768. Frozen. */
+/** ERC-8441 `schemeId` 3: secp256k1 ECDH + ML-KEM-1024. Frozen. */
 export const SCHEME_3: HybridSuite = defineSuite({
   schemeId: SCHEME_ID,
   name: SCHEME_NAME,
-  kem: ML_KEM_768,
+  kem: ML_KEM_1024,
   combinerDomain: DS_COMBINER,
 });
 

@@ -1,4 +1,4 @@
-/** ERC-5564 schemeId registered by ERC-8441: hybrid ML-KEM-768 + secp256k1. */
+/** ERC-5564 schemeId registered by ERC-8441: hybrid ML-KEM-1024 + secp256k1. */
 export const SCHEME_ID = 3;
 
 /** Canonical CREATE2 singletons, same address on every chain where they are deployed. */
@@ -11,14 +11,14 @@ export const DS_VIEW_TAG = 'pq-stealth/view-tag/v1';
 
 export const SCALAR_LENGTH = 32;
 export const POINT_LENGTH = 33;
-export const EK_LENGTH = 1184;
-export const CT_LENGTH = 1088;
+export const EK_LENGTH = 1568;
+export const CT_LENGTH = 1568;
 export const KEM_SEED_LENGTH = 64;
 export const SHARED_SECRET_LENGTH = 32;
-/** `spending_pk(33) || viewing_pk_ec(33) || ek(1184)` */
-export const META_ADDRESS_LENGTH = 1250;
-/** `epk(33) || ct(1088)` */
-export const EPHEMERAL_PUBKEY_LENGTH = 1121;
+/** `spending_pk(33) || viewing_pk_ec(33) || ek(1568)` */
+export const META_ADDRESS_LENGTH = 1634;
+/** `epk(33) || ct(1568)` */
+export const EPHEMERAL_PUBKEY_LENGTH = 1601;
 /** `spending_seed(32) || viewing_ec_seed(32) || d(32) || z(32)` */
 export const KEYGEN_SEED_LENGTH = 128;
 /** `viewing_ec(32) || d(32) || z(32)` */

@@ -25,7 +25,7 @@ import { SCHEME_3 } from './suite.ts';
  */
 
 export const BACKUP_CHECK_VERSION = 1;
-/** Only schemeId 3 (ERC-8441, ML-KEM-768 + secp256k1) is supported by version 1. */
+/** Only schemeId 3 (ERC-8441, ML-KEM-1024 + secp256k1) is supported by version 1. */
 export const BACKUP_CHECK_SCHEME_ID: number = SCHEME_3.schemeId;
 export const BACKUP_CHECK_LABEL = 'erc8441-ts/backup-check/v1';
 export const BACKUP_CHECK_TAG: Hex = toHex(keccak_256(utf8ToBytes(BACKUP_CHECK_LABEL)));
@@ -36,7 +36,7 @@ export type BackupCheck = {
   schemeId: number;
   account: Hex;
   keygenIndex: number;
-  /** The public ERC-8441 meta-address (1250 bytes) the words must restore. */
+  /** The public ERC-8441 meta-address (1634 bytes) the words must restore. */
   metaAddress: Hex;
   /** The public ERC-8543 commitment the words must restore. */
   recoveryCommitment: Hex;

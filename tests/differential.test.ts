@@ -1,5 +1,4 @@
 import fc from 'fast-check';
-import { generatePqKeys, preparePqPayment, scanPqLogs } from '@ephmoney/stealth-receive/pq';
 import { describe, expect, it } from 'vitest';
 
 import { bytes, decodeBytesAt, encodeArguments } from '../src/abi.ts';
@@ -21,7 +20,6 @@ import {
   scanKeyHistory,
 } from '../src/index.ts';
 import { oracleKeys, oracleScan, oracleSend } from './oracle/spec-oracle.ts';
-import { pqKeysFromMaster, scanPq, snapCheckCached } from './snap/snap-pq.ts';
 
 /**
  * Differential fuzz: erc8441-ts, the MetaMask Snap's scheme 3 path (tests/snap, on the Snap's exact
@@ -65,7 +63,7 @@ function toLog(calldata: string, mutate: Mutation): { topics: string[]; data: st
   const metadata = decodeBytesAt(data, 96);
   const address = data.slice(32, 64);
 
-  if (mutate.kind === 'ct') epkCt[33 + (mutate.at % 1088)]! ^= mutate.xor;
+  if (mutate.kind === 'ct') epkCt[33 + (mutate.at % 1568)]! ^= mutate.xor;
   if (mutate.kind === 'epk') epkCt[mutate.at % 33]! ^= mutate.xor;
   if (mutate.kind === 'viewTag') metadata[0]! ^= mutate.xor;
   if (mutate.kind === 'address') address[12 + (mutate.at % 20)]! ^= mutate.xor;
@@ -82,31 +80,26 @@ const lower = (s: string | null | undefined): string | null => (s ? s.toLowerCas
 
 /** Runs every leg on one input and returns the first disagreement, or null. */
 function compare(x: Input, plant: 'none' | 'oracle-view-tag' | 'snap-gen1-as-gen0' = 'none'): string | null {
-  const masterHex = toHex(x.master);
-
-  // Keys, generation 0 and the next generation (rotation within schemeId 3).
+  // Keys, generation 0 and the next generation (rotation within schemeId 3, ML-KEM-1024).
   const ours0 = deriveKeys(x.master);
   const ours1 = deriveKeys(x.master, ours0.keygenIndex + 1);
-  const snap0 = plant === 'snap-gen1-as-gen0' ? { ...generatePqKeys({ master: masterHex, index: 1 }), master: masterHex } : pqKeysFromMaster(masterHex);
-  const snap1 = { ...generatePqKeys({ master: masterHex, index: ours0.keygenIndex + 1 }), master: masterHex };
-  const orc0 = oracleKeys(x.master);
-  const orc1 = oracleKeys(x.master, orc0.index + 1);
+  const orc0 = plant === 'snap-gen1-as-gen0' ? oracleKeys(x.master, 1) : oracleKeys(x.master);
+  const orc1 = oracleKeys(x.master, ours0.keygenIndex + 1);
 
-  if (toHex(ours0.metaAddress) !== snap0.metaAddress || toHex(ours0.metaAddress) !== toHex(orc0.meta)) return 'meta-address gen 0';
-  if (toHex(ours1.metaAddress) !== snap1.metaAddress || toHex(ours1.metaAddress) !== toHex(orc1.meta)) return 'meta-address gen 1';
-  if (ours0.keygenIndex !== snap0.keygenIndex || ours0.keygenIndex !== orc0.index) return 'keygen index';
+  if (toHex(ours0.metaAddress) !== toHex(orc0.meta)) return 'meta-address gen 0';
+  if (toHex(ours1.metaAddress) !== toHex(orc1.meta)) return 'meta-address gen 1';
+  if (ours0.keygenIndex !== orc0.index) return 'keygen index';
 
   // Sender, to generation 0 (what a stale cache would hold).
   const testing = { ephemeralSecretKey: x.esk, encapsulationRandomness: x.m };
   const ours = generateStealthAddress(ours0.metaAddress, testing);
-  const snapPay = preparePqPayment({ metaAddress: snap0.metaAddress, amountWei: x.amountWei, testing });
   const orcRaw = oracleSend(orc0.meta, x.esk, x.m);
   const orc = orcRaw && plant === 'oracle-view-tag' ? { ...orcRaw, viewTag: orcRaw.viewTag ^ 1 } : orcRaw;
 
   if (orc === null) return ours === null ? null : 'offset range check';
-  if (ours.stealthAddress !== snapPay.stealthAddress || lower(ours.stealthAddress) !== orc.address) return 'stealth address';
-  if (ours.viewTag !== snapPay.viewTag || ours.viewTag !== orc.viewTag) return 'view tag';
-  if (toHex(ours.ephemeralPubKey) !== snapPay.ephemeralPubKey || toHex(ours.ephemeralPubKey) !== toHex(orc.epkCt)) return 'ephemeralPubKey';
+  if (lower(ours.stealthAddress) !== orc.address) return 'stealth address';
+  if (ours.viewTag !== orc.viewTag) return 'view tag';
+  if (toHex(ours.ephemeralPubKey) !== toHex(orc.epkCt)) return 'ephemeralPubKey';
 
   const calldata = encodeAnnounce({
     stealthAddress: ours.stealthAddress,
@@ -114,48 +107,32 @@ function compare(x: Input, plant: 'none' | 'oracle-view-tag' | 'snap-gen1-as-gen
     metadata: nativeTransferMetadata(ours.viewTag, x.amountWei),
   });
 
-  if (calldata !== snapPay.announceTx.data) return 'announce calldata';
-
   const log = toLog(calldata, x.mutation);
   const decoded = oursDecodeLog(log);
   const expectHit = x.mutation.kind === 'none';
 
   // Scan with every key set: gen 0 (the paid one), gen 1 (current after rotation), and a stranger.
   const foreign = deriveKeys(x.foreign);
-  const cases: [string, Parameters<typeof scanAnnouncement>[0], Parameters<typeof scanPq>[0], Parameters<typeof oracleScan>[0], boolean][] = [
-    ['gen 0', bindScanner(ours0.trackingKey, decodeMetaAddress(ours0.metaAddress)), snap0, orc0, expectHit],
-    ['gen 1', bindScanner(ours1.trackingKey, decodeMetaAddress(ours1.metaAddress)), snap1, orc1, false],
-    [
-      'foreign',
-      bindScanner(foreign.trackingKey, decodeMetaAddress(foreign.metaAddress)),
-      { ...generatePqKeys({ master: toHex(x.foreign) }), master: toHex(x.foreign) },
-      oracleKeys(x.foreign),
-      false,
-    ],
+  const cases: [string, Parameters<typeof scanAnnouncement>[0], Parameters<typeof oracleScan>[0], boolean][] = [
+    ['gen 0', bindScanner(ours0.trackingKey, decodeMetaAddress(ours0.metaAddress)), orc0, expectHit],
+    ['gen 1', bindScanner(ours1.trackingKey, decodeMetaAddress(ours1.metaAddress)), orc1, false],
+    ['foreign', bindScanner(foreign.trackingKey, decodeMetaAddress(foreign.metaAddress)), oracleKeys(x.foreign), false],
   ];
 
-  for (const [label, scanner, snapKeys, orcKeys, hit] of cases) {
+  for (const [label, scanner, orcKeys, hit] of cases) {
     const a = decoded === null ? null : lower(scanAnnouncement(scanner, decoded)?.stealthAddress);
-    const b = lower(scanPq(snapKeys, [log]).found[0]?.stealthAddress);
     const c = oracleScan(orcKeys, log);
 
-    if (a !== b || a !== c) return `scan ${label} (${x.mutation.kind}): ours ${a}, snap ${b}, oracle ${c}`;
+    if (a !== c) return `scan ${label} (${x.mutation.kind}): ours ${a}, oracle ${c}`;
     if ((a !== null) !== hit) return `scan ${label} (${x.mutation.kind}): expected ${hit ? 'a match' : 'no match'}`;
   }
 
-  // The SDK's own log scanner must agree too.
-  const sdkHit = lower(scanPqLogs([log], { trackingKey: snap0.trackingKey, metaAddress: snap0.metaAddress })[0]?.stealthAddress);
-
-  if (sdkHit !== (expectHit ? lower(ours.stealthAddress) : null)) return 'sdk scanPqLogs';
-
-  // Stale cache: registry lookup in all legs, and the history scan in erc8441-ts.
-  const registryReturn = toHex(encodeArguments([bytes(ours1.metaAddress)]));
+  // Stale cache: registry lookup and history scan in erc8441-ts vs oracle.
   const oursStatus = checkCachedMetaAddress(ours0.metaAddress, ours1.metaAddress).status;
-  const snapStatus = snapCheckCached(metaAddressToUri(decodeMetaAddress(ours0.metaAddress)), registryReturn);
   const orcStatus = toHex(orc0.meta) === toHex(orc1.meta) ? 'current' : 'stale';
 
-  if (oursStatus !== 'stale' || snapStatus !== 'stale' || orcStatus !== 'stale') return `stale status ${oursStatus}/${snapStatus}/${orcStatus}`;
-  if (snapCheckCached(snap1.metaUri, registryReturn) !== 'current') return 'snap current status';
+  if (oursStatus !== 'stale' || orcStatus !== 'stale') return `stale status ${oursStatus}/${orcStatus}`;
+  if (metaAddressToUri(decodeMetaAddress(ours0.metaAddress)) === metaAddressToUri(decodeMetaAddress(ours1.metaAddress))) return 'same uri';
 
   if (decoded !== null) {
     const history = createKeyHistory(

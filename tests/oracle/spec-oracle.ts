@@ -13,7 +13,7 @@ import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { keccak_256, sha3_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
-import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
+import { ml_kem1024 } from '@noble/post-quantum/ml-kem.js';
 
 const N = secp256k1.Point.CURVE().n;
 const G = secp256k1.Point.BASE;
@@ -39,7 +39,7 @@ export function oracleKeys(master: Uint8Array, start = 0): OracleKeys & { index:
       continue;
     }
 
-    const { publicKey: ek, secretKey: dk } = ml_kem768.keygen(concatBytes(d, z));
+    const { publicKey: ek, secretKey: dk } = ml_kem1024.keygen(concatBytes(d, z));
     const meta = concatBytes(G.multiply(big(s)).toBytes(true), G.multiply(big(v)).toBytes(true), ek);
 
     return { meta, spendingSk: s, viewingSk: v, dk, index: j };
@@ -71,7 +71,7 @@ export function oracleSend(meta: Uint8Array, esk: Uint8Array, m: Uint8Array): { 
   const ek = meta.slice(66);
   const epk = G.multiply(big(esk)).toBytes(true);
   const ssEc = secp256k1.Point.fromBytes(vpk).multiply(big(esk)).toBytes(true).slice(1);
-  const { cipherText: ct, sharedSecret: ssPq } = ml_kem768.encapsulate(ek, m);
+  const { cipherText: ct, sharedSecret: ssPq } = ml_kem1024.encapsulate(ek, m);
   const ss = combine(ssEc, ssPq, epk, ct, vpk, ek);
   const h = offset(ss);
 
@@ -101,7 +101,7 @@ export function oracleScan(keys: OracleKeys, log: { topics: string[]; data: stri
     const epkCt = abiBytes(data, 0);
     const metadata = abiBytes(data, 32);
 
-    if (epkCt === null || metadata === null || epkCt.length !== 1121 || metadata.length < 1) return null;
+    if (epkCt === null || metadata === null || epkCt.length !== 1601 || metadata.length < 1) return null;
 
     const stealthAddress = `0x${log.topics[2]!.slice(-40)}`.toLowerCase();
     const epk = epkCt.slice(0, 33);
@@ -110,7 +110,7 @@ export function oracleScan(keys: OracleKeys, log: { topics: string[]; data: stri
     if (epk[0] !== 2 && epk[0] !== 3) return null;
 
     const ssEc = secp256k1.Point.fromBytes(epk).multiply(big(keys.viewingSk)).toBytes(true).slice(1);
-    const ssPq = ml_kem768.decapsulate(ct, keys.dk);
+    const ssPq = ml_kem1024.decapsulate(ct, keys.dk);
     const meta = keys.meta;
     const ss = combine(ssEc, ssPq, epk, ct, meta.slice(33, 66), meta.slice(66));
 
@@ -131,7 +131,7 @@ export function oracleScan(keys: OracleKeys, log: { topics: string[]; data: stri
 /** Section 2.1 from a 128-byte keygen seed that is already known to be valid. */
 export function oracleKeysFromSeed(seed: Uint8Array): OracleKeys {
   const [s, v] = [seed.slice(0, 32), seed.slice(32, 64)];
-  const { publicKey: ek, secretKey: dk } = ml_kem768.keygen(seed.slice(64));
+  const { publicKey: ek, secretKey: dk } = ml_kem1024.keygen(seed.slice(64));
 
   return { meta: concatBytes(G.multiply(big(s)).toBytes(true), G.multiply(big(v)).toBytes(true), ek), spendingSk: s, viewingSk: v, dk };
 }
@@ -141,7 +141,7 @@ export function oracleStealthKey(keys: OracleKeys, epkCt: Uint8Array): Uint8Arra
   const epk = epkCt.slice(0, 33);
   const ct = epkCt.slice(33);
   const ssEc = secp256k1.Point.fromBytes(epk).multiply(big(keys.viewingSk)).toBytes(true).slice(1);
-  const ss = combine(ssEc, ml_kem768.decapsulate(ct, keys.dk), epk, ct, keys.meta.slice(33, 66), keys.meta.slice(66));
+  const ss = combine(ssEc, ml_kem1024.decapsulate(ct, keys.dk), epk, ct, keys.meta.slice(33, 66), keys.meta.slice(66));
 
   return be((big(keys.spendingSk) + offset(ss)!) % N, 32);
 }

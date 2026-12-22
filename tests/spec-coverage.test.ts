@@ -26,7 +26,7 @@ import { createScannerSet, scanLog, selectSuite } from '../src/selection.ts';
 import { generateStealthAddress } from '../src/sender.ts';
 import { deriveStealthAddress } from '../src/stealth.ts';
 import { defineSuite } from '../src/suite.ts';
-import { ML_KEM_768 } from '../src/kem.ts';
+import { ML_KEM_1024 } from '../src/kem.ts';
 import { b, section2 } from './vectors.ts';
 
 /** Forced `base` digests: `queue` is used up one per offset hash, `sticky` applies until cleared. */
@@ -380,7 +380,7 @@ describe('section 2.3: empty entries and the schemeId an announcement carries', 
   });
 
   it('a payment made under another suite with the same lengths is not found under schemeId 3, and the reverse', () => {
-    const clone = defineSuite({ schemeId: 844_103, name: 'spec-coverage clone', kem: ML_KEM_768, combinerDomain: 'spec-coverage/clone/v1' });
+    const clone = defineSuite({ schemeId: 844_103, name: 'spec-coverage clone', kem: ML_KEM_1024, combinerDomain: 'spec-coverage/clone/v1' });
     const cloneScanner = bindScanner(alice.trackingKey, meta, clone);
     const generated = generateStealthAddress(alice.metaAddress, FIXED, clone);
     const paid = { stealthAddress: generated.stealthAddress, ephemeralPubKey: generated.ephemeralPubKey, metadata: Uint8Array.of(generated.viewTag) };
@@ -505,7 +505,7 @@ describe('section 2.7 and 3: skips at the announcement edges', () => {
   it('ct || epk, the two halves in the wrong order, is a skip', () => {
     const swapped = concatBytes(good.ephemeralPubKey.slice(33), good.ephemeralPubKey.slice(0, 33));
 
-    expect(swapped).toHaveLength(1121);
+    expect(swapped).toHaveLength(1601);
     expect(scanAnnouncement(scanner, { ...good, ephemeralPubKey: swapped })).toBeNull();
     expect(scanAnnouncement(scanner, { ...good, ephemeralPubKey: swapped, metadata: Uint8Array.of(viewTag(sharedSecretOf(scanner, swapped) ?? filled(0))) })).toBeNull();
   });

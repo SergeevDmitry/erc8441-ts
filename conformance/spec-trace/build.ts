@@ -21,7 +21,7 @@ import { createScanner, scanAnnouncement } from '../../src/scanner.ts';
 import { generateStealthAddress } from '../../src/sender.ts';
 import { defineSuite, SCHEME_3, type HybridSuite } from '../../src/suite.ts';
 import section2 from '../../tests/vectors/section-2.json' with { type: 'json' };
-import { be32, hex, N, unhex } from './ops.ts';
+import { be32, hex, N } from './ops.ts';
 import {
   checksummed,
   domains,
@@ -55,6 +55,13 @@ export const P768: HybridParams = {
   combinerDomain: 'pq-stealth/hybrid-payment/v1',
   metaAddressLength: 1250,
   ephemeralPubKeyLength: 1121,
+};
+
+export const P_SCHEME3: HybridParams = {
+  parameterSet: 'ML-KEM-1024',
+  combinerDomain: 'pq-stealth/hybrid-payment/v1',
+  metaAddressLength: 1634,
+  ephemeralPubKeyLength: 1601,
 };
 
 export const P1024: HybridParams = {
@@ -602,7 +609,7 @@ export function buildScheme3(): SpecTraceFile {
   const conf = (r: string, i: number): [Uint8Array, Uint8Array] => [conformanceLabel('esk/' + r + '/' + i), conformanceLabel('m/' + r + '/' + i)];
   const mine = (r: string, i: number): [Uint8Array, Uint8Array] => [label('s3/esk/' + r + '/' + i), label('s3/m/' + r + '/' + i)];
   const pay = (id: string, seed: Uint8Array, [esk, m]: [Uint8Array, Uint8Array], note: string): Built =>
-    hybridPositive(P768, SCHEME_3, 's3/pos/' + id, 'schemeId 3 payment ' + id + ': ' + note, seed, esk, m);
+    hybridPositive(P_SCHEME3, SCHEME_3, 's3/pos/' + id, 'schemeId 3 payment ' + id + ': ' + note, seed, esk, m);
   const positives: Built[] = [
     ...[0, 1, 2, 3].map((i) => pay('A-' + i, seedA, conf('A', i), 'recipient V3-09, randomness of conformance/generated.json paymentsA[' + i + ']')),
     pay('B-0', seedB, conf('B', 0), 'recipient B of conformance/generated.json, its paymentB'),
@@ -615,15 +622,15 @@ export function buildScheme3(): SpecTraceFile {
   return file({
     scheme: 3,
     status: 'normative',
-    suite: { scheme_id: 3, name: 'ERC-8441 schemeId 3', parameter_set: 'ML-KEM-768', combiner_domain: P768.combinerDomain, meta_address_length: 1250, ephemeral_pub_key_length: 1121 },
-    description: 'ERC-8441 schemeId 3 (secp256k1 ECDH + ML-KEM-768): every intermediate value of keygen, send, scan and the one-time key. A-0 to A-3 and B-0 are the payments of conformance/generated.json.',
+    suite: { scheme_id: 3, name: 'ERC-8441 schemeId 3', parameter_set: 'ML-KEM-1024', combiner_domain: P_SCHEME3.combinerDomain, meta_address_length: 1634, ephemeral_pub_key_length: 1601 },
+    description: 'ERC-8441 schemeId 3 (secp256k1 ECDH + ML-KEM-1024): every intermediate value of keygen, send, scan and the one-time key. A-0 to A-3 and B-0 are the payments of conformance/generated.json.',
   }, [
     ...positives.map((p) => p.vector),
-    ...hybridDerived(P768, SCHEME_3, 's3', a0!, b0),
-    ...eskRejects(P768, SCHEME_3, 's3', a0!),
-    ...keygenRejects(P768, SCHEME_3, 's3'),
+    ...hybridDerived(P_SCHEME3, SCHEME_3, 's3', a0!, b0),
+    ...eskRejects(P_SCHEME3, SCHEME_3, 's3', a0!),
+    ...keygenRejects(P_SCHEME3, SCHEME_3, 's3'),
     ...offsetPrimitives('s3'),
-    ...hybridMismatches(P768, 's3', a0!, DRAFT_1024_DOMAIN),
+    ...hybridMismatches(P_SCHEME3, 's3', a0!, DRAFT_1024_DOMAIN),
   ]);
 }
 
@@ -678,11 +685,18 @@ export function buildDraft1024(scheme3A0Meta: Uint8Array, scheme3A0Eph: Uint8Arr
 /** All files, as the exact text written to disk. */
 export function buildAll(): Record<string, string> {
   const s3 = buildScheme3();
-  const a0 = s3.vectors[0]!.outputs!;
+  // Cross-suite length-rejection fixtures using the legacy 1250B / 1121B ML-KEM-768 sizes.
+  const t768 = new Trace();
+  domains(t768, P768.combinerDomain);
+  t768.input('keygen_seed', seedA);
+  hybridKeygen(t768, P768, 'keygen_seed');
+  t768.input('esk', conformanceLabel('esk/A/0'));
+  t768.input('m', conformanceLabel('m/A/0'));
+  hybridSend(t768, P768, 'meta_address', 's.');
   const files = {
     'scheme1.json': buildScheme1(),
     'scheme3.json': s3,
-    'mlkem1024-draft.json': buildDraft1024(unhex(String(a0.meta_address)), unhex(String(a0.ephemeral_pub_key))),
+    'mlkem1024-draft.json': buildDraft1024(t768.bytes('meta_address'), t768.bytes('s.ephemeral_pub_key')),
   };
 
   return Object.fromEntries(Object.entries(files).map(([name, f]) => [name, JSON.stringify(f, null, 1) + '\n']));

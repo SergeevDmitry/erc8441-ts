@@ -44,7 +44,7 @@ export type AnnouncementCall = {
  * This is the call a sender makes right before paying, so it refuses what no scanner could find:
  * a `schemeId` that is not a non-negative safe integer, an empty `metadata` (the view tag is
  * `metadata[0]`, every scanner skips an announcement without it), and for a registered hybrid
- * suite an `ephemeralPubKey` of the wrong length (1121 bytes under schemeId 3) or whose first 33
+ * suite an `ephemeralPubKey` of the wrong length (1601 bytes under schemeId 3) or whose first 33
  * bytes are not a compressed secp256k1 point. Throws `StealthError`. See
  * {@link encodeAnnounceFor} to build the call from a `GeneratedStealthAddress`.
  */

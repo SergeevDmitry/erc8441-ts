@@ -133,13 +133,13 @@ export const CASES: Case[] = [
   },
   // ---------------------------------------------------------------- meta-address validation (sender side)
   {
-    id: 'M01', ref: 'V3-11', title: 'a meta-address of 1249 or 1251 bytes is an error; 1250 is accepted',
+    id: 'M01', ref: 'V3-11', title: 'a meta-address of 1633 or 1635 bytes is an error; 1634 is accepted',
     async run(ad) {
       const m = V['V3-11']!.given.meta_addresses as Record<string, string>;
       const r = { esk: P[0]!.esk, m: P[0]!.m };
-      await mustThrow('1249 B meta-address', () => ad.send(hx(m['1249']), r));
-      await mustAccept('1250 B meta-address', () => ad.send(hx(m['1250']), r));
-      await mustThrow('1251 B meta-address', () => ad.send(hx(m['1251']), r));
+      await mustThrow('1633 B meta-address', () => ad.send(hx(m['1633']), r));
+      await mustAccept('1634 B meta-address', () => ad.send(hx(m['1634']), r));
+      await mustThrow('1635 B meta-address', () => ad.send(hx(m['1635']), r));
     },
   },
   {
@@ -168,7 +168,7 @@ export const CASES: Case[] = [
   },
   // ---------------------------------------------------------------- payments
   {
-    id: 'P01', ref: 'Section 2.4', title: 'send with fixed randomness gives the frozen stealth address, ephemeralPubKey (1121 B) and view tag (8 payments to A, 1 to B)',
+    id: 'P01', ref: 'Section 2.4', title: 'send with fixed randomness gives the frozen stealth address, ephemeralPubKey (1601 B) and view tag (8 payments to A, 1 to B)',
     async run(ad) {
       for (const [i, p] of P.entries()) {
         const g = await mustAccept(`send ${i}`, () => ad.send(A.metaAddress, { esk: p.esk, m: p.m }));
@@ -212,11 +212,11 @@ export const CASES: Case[] = [
   },
   // ---------------------------------------------------------------- skips
   {
-    id: 'S01', ref: 'V3-15', title: 'malformed announcements (ephemeralPubKey of 33, 1120 or 1122 bytes, empty metadata) are skips, not errors',
+    id: 'S01', ref: 'V3-15', title: 'malformed announcements (ephemeralPubKey of 33, 1600 or 1602 bytes, empty metadata) are skips, not errors',
     async run(ad) {
       const g = V['V3-15']!.given as { ephemeralPubKeys: Record<string, string>; metadatas: Record<string, string> };
       const sa = P[0]!.stealthAddress;
-      for (const len of ['33', '1120', '1122']) {
+      for (const len of ['33', '1600', '1602']) {
         await mustSkip(ad, `official ${len} B ephemeralPubKey`, keysA, { stealthAddress: sa, ephemeralPubKey: hx(g.ephemeralPubKeys[len]), metadata: '0x02' });
       }
       const p = P[0]!;
@@ -226,7 +226,7 @@ export const CASES: Case[] = [
     },
   },
   {
-    id: 'S02', ref: 'V3-18', title: 'a 1121-byte ephemeralPubKey whose epk is not a valid compressed point is a skip',
+    id: 'S02', ref: 'V3-18', title: 'a 1601-byte ephemeralPubKey whose epk is not a valid compressed point is a skip',
     async run(ad) {
       const g = V['V3-18']!.given as { ephemeralPubKeys: Record<string, string> };
       for (const [name, epk] of Object.entries(g.ephemeralPubKeys)) {

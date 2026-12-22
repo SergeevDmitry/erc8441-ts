@@ -4,25 +4,25 @@
   "generations": [
     {
       "keygenIndex": 0,
-      "metaAddressHash": "0x613d1f59d5cd88f6f9537a753df0549ccaae3a6611b82aa0aa122aa12e3c5de0"
+      "metaAddressHash": "0xc4220dbc440e1c5831705ec0934586a275db15d59a2ab6e72d689344e0d64e24"
     },
     {
       "keygenIndex": 1,
-      "metaAddressHash": "0xd1d2eb981c2194b3f2791a2a5265e256ccd8f45f3d8f83cce7af6d5a45ed3eac"
+      "metaAddressHash": "0x5995e9b099bb10f271cabdadab1e6e6cc8d8ee88917b7767bf8f00a4df09dd4b"
     }
   ],
   "ephemeralSecretKey": "0x0707070707070707070707070707070707070707070707070707070707070707",
   "encapsulationRandomness": "0x0909090909090909090909090909090909090909090909090909090909090909",
   "stalePayment": {
     "generation": 0,
-    "stealthAddress": "0xb75d40F6f649abFF60dFDdED6F5E3C4700Fea8Ee",
-    "viewTag": 206,
-    "ephemeralPubKeyHash": "0xebf3be71dffe0c8001bf0fb1142c40f88b017065de3d58b32c70881d567304f6"
+    "stealthAddress": "0xe347279E1c4A4175B300bb7385417Ad34474A00c",
+    "viewTag": 148,
+    "ephemeralPubKeyHash": "0x036a8ad77e258b3ae42ec55d1dab81838b568c348cae8c78dcb99d28ec77972a"
   },
   "freshPayment": {
     "generation": 1,
-    "stealthAddress": "0x93f29C92848941089153bea51Fd78e475A682D31",
-    "viewTag": 244,
-    "ephemeralPubKeyHash": "0xb4745a601c4ace25c91b177d6c040d6d5efffbcb868ce287baf6458fd57b7dc8"
+    "stealthAddress": "0x371f4e22fFeb75389Bcd9C9AC81968682b6075c2",
+    "viewTag": 38,
+    "ephemeralPubKeyHash": "0x35af2cafc11c966373a6dbc9f917abc0b9b53746f955bbcb5244141b11970518"
   }
 }
