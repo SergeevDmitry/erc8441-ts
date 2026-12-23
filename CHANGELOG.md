@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+Fixed (scanKeyHistory, multiple chains)
+- `scanKeyHistory` deduplicated by stealth address only, so the same announcement seen on two chains with a `chainId` each (ERC-8441 section 2.5) gave one hit and the second chain's payment was dropped, for the current and for stale key generations. It now keys by `chainId` when present, and address, like `scanAnnouncements` and `scanLog`. A feed without `chainId` behaves as before. Test: `tests/multichain-dedup.test.ts`, fails on the old code.
+
 ## 0.4.0 (22 December 2026)
 
 Changed (ERC-8441 ML-KEM-1024 migration, ethereum/ERCs PR 2410 merged, breaking)

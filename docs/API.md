@@ -2123,7 +2123,7 @@ function metaAddressHash(metaAddress: Uint8Array): Hex;
 
 ### `scanKeyHistory`
 
-Scan announcements under every generation. A match under a non-current generation is a payment made from a stale cached meta-address: it is returned with `stale: true` so the wallet can tell the user, and so the sender can be asked to refresh.
+Scan announcements under every generation. A match under a non-current generation is a payment made from a stale cached meta-address: it is returned with `stale: true` so the wallet can tell the user, and so the sender can be asked to refresh. Deduplicated by `(chainId, stealthAddress)` when `chainId` is present, or by stealth address for single-chain feeds.
 
 ```ts
 function scanKeyHistory(history: KeyHistory, announcements: Iterable<AnnouncementFields>): HistoryMatch[];

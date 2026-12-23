@@ -6,6 +6,7 @@ import { publicKeyOf } from '../src/curve.ts';
 import { StealthError } from '../src/errors.ts';
 import { decodeTrackingKey, encodeTrackingKey, generateKeys } from '../src/keys.ts';
 import { createReceiver, deduplicationKey, scanAnnouncementsByChain, type ChainAnnouncement, type ChainMatch } from '../src/receiver.ts';
+import { createKeyHistory, scanKeyHistory } from '../src/rotation.ts';
 import { normalizeChainId, scanAnnouncement, scanAnnouncements, type Scanner } from '../src/scanner.ts';
 import { createScannerSet, scanLog } from '../src/selection.ts';
 import { generateStealthAddress } from '../src/sender.ts';
@@ -162,6 +163,34 @@ describe('ERC-8441 Section 2.5 per-chain stealth announcement deduplication (eth
 
     // A feed without chainId is unchanged: one entry per stealth address.
     expect(scanLog(set, [logged, { ...logged }])).toHaveLength(1);
+  });
+
+  it('scanKeyHistory keys by (chainId, stealthAddress) for the current and a stale generation', () => {
+    const seed = b(v09.given.keygen_seed);
+    const oldKeys = generateKeys(seed);
+    const newKeys = generateKeys(seed.map((byte, i) => (i % 32 === 31 ? byte ^ 1 : byte)));
+    const history = createKeyHistory([{ generation: 0, ...oldKeys }, { generation: 1, ...newKeys }], 1);
+
+    for (const [generation, keys] of [oldKeys, newKeys].entries()) {
+      const payment = generateStealthAddress(keys.metaAddress);
+      const announcement = {
+        stealthAddress: payment.stealthAddress,
+        ephemeralPubKey: payment.ephemeralPubKey,
+        metadata: Uint8Array.of(payment.viewTag),
+      };
+      const hits = scanKeyHistory(history, [
+        { ...announcement, chainId: ETHEREUM_CHAIN_ID },
+        { ...announcement, chainId: BASE_CHAIN_ID },
+        { ...announcement, chainId: ETHEREUM_CHAIN_ID },
+      ]);
+
+      // Two chains are two payments; the exact replay on Ethereum still collapses.
+      expect(hits.map((h) => h.match.chainId)).toEqual([ETHEREUM_CHAIN_ID, BASE_CHAIN_ID]);
+      expect(hits.map((h) => [h.generation, h.stale])).toEqual([[generation, generation === 0], [generation, generation === 0]]);
+
+      // A feed without chainId is unchanged: one hit per stealth address.
+      expect(scanKeyHistory(history, [announcement, { ...announcement }])).toHaveLength(1);
+    }
   });
 
   it('V3-17 lie address and invalid chainIds are skipped without throwing', () => {

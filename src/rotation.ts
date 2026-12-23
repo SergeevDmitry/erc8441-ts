@@ -3,6 +3,7 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesEqual, toHex, type Hex } from './bytes.ts';
 import { StealthError } from './errors.ts';
 import { decodeMetaAddress } from './meta.ts';
+import { deduplicationKey } from './receiver.ts';
 import { bindScanner, scanAnnouncement, type AnnouncementFields, type Match, type Scanner } from './scanner.ts';
 import { SCHEME_3, type HybridSuite } from './suite.ts';
 
@@ -124,7 +125,8 @@ export function createKeyHistory(
 /**
  * Scan announcements under every generation. A match under a non-current generation is a payment
  * made from a stale cached meta-address: it is returned with `stale: true` so the wallet can tell
- * the user, and so the sender can be asked to refresh. Deduplicated by stealth address.
+ * the user, and so the sender can be asked to refresh. Deduplicated by `(chainId, stealthAddress)`
+ * when `chainId` is present, or by stealth address for single-chain feeds, like `scanAnnouncements`.
  */
 export function scanKeyHistory(history: KeyHistory, announcements: Iterable<AnnouncementFields>): HistoryMatch[] {
   const out: HistoryMatch[] = [];
@@ -138,8 +140,11 @@ export function scanKeyHistory(history: KeyHistory, announcements: Iterable<Anno
         continue;
       }
 
-      if (!seen.has(match.stealthAddress)) {
-        seen.add(match.stealthAddress);
+      // Per chain when the announcement carries a chainId (section 2.5): the same address on two chains is two payments.
+      const key = match.chainId === undefined ? match.stealthAddress : deduplicationKey(match.chainId, match.stealthAddress);
+
+      if (!seen.has(key)) {
+        seen.add(key);
         out.push({ match, generation: entry.generation, stale: entry.generation !== history.current, metaHash: entry.metaHash });
       }
 
