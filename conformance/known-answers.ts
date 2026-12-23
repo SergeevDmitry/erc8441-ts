@@ -40,7 +40,7 @@ export type KnownAnswer = {
 
 export type KnownAnswerFile = {
   version: 1;
-  scheme: 'ERC-8441 scheme 3 (schemeId 3, ML-KEM-768 + secp256k1)';
+  scheme: 'ERC-8441 scheme 3 (schemeId 3, ML-KEM-1024 + secp256k1)';
   generatedBy: string;
   encoding: string;
   vectors: KnownAnswer[];
@@ -90,7 +90,7 @@ export function buildKnownAnswers(): KnownAnswerFile {
 
   return {
     version: 1,
-    scheme: 'ERC-8441 scheme 3 (schemeId 3, ML-KEM-768 + secp256k1)',
+    scheme: 'ERC-8441 scheme 3 (schemeId 3, ML-KEM-1024 + secp256k1)',
     generatedBy: 'erc8441-ts conformance/known-answers.ts',
     encoding: 'byte strings are 0x-prefixed lowercase hex; stealthAddress is EIP-55 checksummed; viewTag is an integer 0..255',
     vectors,

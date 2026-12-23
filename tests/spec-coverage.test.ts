@@ -495,8 +495,8 @@ describe('section 2.7 and 3: skips at the announcement edges', () => {
     }
   });
 
-  it('ephemeralPubKey of 1120 or 1122 bytes: false for checkStealthAddress, an error for computeStealthKey', () => {
-    for (const ephemeralPubKey of [good.ephemeralPubKey.slice(0, 1120), concatBytes(good.ephemeralPubKey, Uint8Array.of(0))]) {
+  it('ephemeralPubKey of 1600 or 1602 bytes: false for checkStealthAddress, an error for computeStealthKey', () => {
+    for (const ephemeralPubKey of [good.ephemeralPubKey.slice(0, 1600), concatBytes(good.ephemeralPubKey, Uint8Array.of(0))]) {
       expect(checkStealthAddress(good.stealthAddress, ephemeralPubKey, alice.trackingKey, spendingPk), String(ephemeralPubKey.length)).toBe(false);
       expect(codeOf(() => computeStealthKey(good.stealthAddress, ephemeralPubKey, alice.trackingKey, alice.masterKey)), String(ephemeralPubKey.length)).toBe('invalid-key');
     }

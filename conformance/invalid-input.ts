@@ -35,7 +35,7 @@ export type InvalidCase = {
 
 export type InvalidInputFile = {
   version: 1;
-  scheme: 'ERC-8441 scheme 3 (schemeId 3, ML-KEM-768 + secp256k1)';
+  scheme: 'ERC-8441 scheme 3 (schemeId 3, ML-KEM-1024 + secp256k1)';
   generatedBy: string;
   encoding: string;
   slip0028: string;
@@ -268,15 +268,15 @@ export function buildInvalidInput(): InvalidInputFile {
       id: 'II-LEN-04',
       category: 'wrong-length',
       call: 'decodeMetaAddress',
-      claim: 'a 1249-byte meta-address is rejected',
-      input: { metaAddress: toHex(meta.slice(0, 1249)) },
+      claim: 'a 1633-byte meta-address is rejected',
+      input: { metaAddress: toHex(meta.slice(0, 1633)) },
       expect: throwCode('invalid-meta-address'),
     },
     {
       id: 'II-LEN-05',
       category: 'wrong-length',
       call: 'decodeMetaAddress',
-      claim: 'a 1251-byte meta-address is rejected',
+      claim: 'a 1635-byte meta-address is rejected',
       input: { metaAddress: toHex(new Uint8Array([...meta, 0])) },
       expect: throwCode('invalid-meta-address'),
     },
@@ -300,10 +300,10 @@ export function buildInvalidInput(): InvalidInputFile {
       id: 'II-LEN-08',
       category: 'wrong-length',
       call: 'scanAnnouncement',
-      claim: 'a 1120-byte ephemeralPubKey is a skip',
+      claim: 'a 1600-byte ephemeralPubKey is a skip',
       input: {
         stealthAddress: payment.stealthAddress,
-        ephemeralPubKey: toHex(ephemeral.slice(0, 1120)),
+        ephemeralPubKey: toHex(ephemeral.slice(0, 1600)),
         metadata: toHex(Uint8Array.of(payment.viewTag)),
       },
       expect: { outcome: 'skip' },
@@ -312,7 +312,7 @@ export function buildInvalidInput(): InvalidInputFile {
       id: 'II-LEN-09',
       category: 'wrong-length',
       call: 'scanAnnouncement',
-      claim: 'a 1122-byte ephemeralPubKey is a skip',
+      claim: 'a 1602-byte ephemeralPubKey is a skip',
       input: {
         stealthAddress: payment.stealthAddress,
         ephemeralPubKey: toHex(new Uint8Array([...ephemeral, 0])),
@@ -324,11 +324,11 @@ export function buildInvalidInput(): InvalidInputFile {
       id: 'II-LEN-10',
       category: 'wrong-length',
       call: 'encodeAnnounce',
-      claim: 'encodeAnnounce refuses a schemeId 3 ephemeralPubKey that is not 1121 bytes',
+      claim: 'encodeAnnounce refuses a schemeId 3 ephemeralPubKey that is not 1601 bytes',
       input: {
         schemeId: 3,
         stealthAddress: payment.stealthAddress,
-        ephemeralPubKey: toHex(ephemeral.slice(0, 1120)),
+        ephemeralPubKey: toHex(ephemeral.slice(0, 1600)),
         metadata: toHex(Uint8Array.of(payment.viewTag)),
       },
       expect: throwCode('invalid-length'),
@@ -370,7 +370,7 @@ export function buildInvalidInput(): InvalidInputFile {
       category: 'wrong-length',
       call: 'generateStealthAddress',
       claim: 'the sender refuses a truncated meta-address',
-      input: { metaAddress: toHex(meta.slice(0, 1249)) },
+      input: { metaAddress: toHex(meta.slice(0, 1633)) },
       expect: throwCode('invalid-meta-address'),
     },
     {
@@ -742,7 +742,7 @@ export function buildInvalidInput(): InvalidInputFile {
       id: 'II-OK-01',
       category: 'malformed-key',
       call: 'decodeMetaAddress',
-      claim: 'the valid 1250-byte meta-address is accepted',
+      claim: 'the valid 1634-byte meta-address is accepted',
       input: { metaAddress: toHex(meta) },
       expect: { outcome: 'accept' },
     },
@@ -762,7 +762,7 @@ export function buildInvalidInput(): InvalidInputFile {
 
   return {
     version: 1,
-    scheme: 'ERC-8441 scheme 3 (schemeId 3, ML-KEM-768 + secp256k1)',
+    scheme: 'ERC-8441 scheme 3 (schemeId 3, ML-KEM-1024 + secp256k1)',
     generatedBy: 'erc8441-ts conformance/invalid-input.ts',
     encoding:
       'byte strings are 0x-prefixed lowercase hex; stealthAddress is EIP-55 checksummed; viewTag is an integer 0..255; NaN and Infinity are { "special": "NaN" } and { "special": "Infinity" }',

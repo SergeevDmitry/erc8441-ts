@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Fixed (ML-KEM-768 sizes left in vectors and tests after the 0.4.0 migration)
+- `tests/vectors/invalid-input.json`, `tests/vectors/scheme3-known-answers.json` and `vectors/scheme3-v1.json` named the scheme `ML-KEM-768 + secp256k1`; they now say `ML-KEM-1024 + secp256k1`. No vector data changes in the last two, and the `vectors/scheme3-v1.json` sha256 stays `03bd84e9...`.
+- Invalid-input rows II-LEN-04, II-LEN-08, II-LEN-10 and II-LEN-15 now sit one byte off the lengths (1633 and 1600 bytes instead of 1249 and 1120), and the claims of II-LEN-05, II-LEN-09 and II-OK-01 give the real lengths (1635, 1602, 1634). Every expected outcome is unchanged. `docs/INVALID-INPUT.md` follows.
+- Unit tests: the one-byte-short and meta-address length cases use 1600, 1633 and 1635 bytes. The differential test flips ciphertext bytes across all 1568 bytes (it stopped at 1088). The garbage ciphertext in `tests/soundness.test.ts` is 1568 bytes, so those announcements reach decapsulation instead of failing the length check.
+
 ## 0.4.0 (22 December 2026)
 
 Changed (ERC-8441 ML-KEM-1024 migration, ethereum/ERCs PR 2410 merged, breaking)

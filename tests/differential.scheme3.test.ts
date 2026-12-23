@@ -82,7 +82,7 @@ function changed(a: Announcement, { change, at, xor }: Case): Announcement {
   const address = fromHex(a.stealthAddress);
   const metadata = fromHex(a.metadata);
 
-  if (change === 'ct byte') epkCt[33 + (at % 1088)]! ^= xor;
+  if (change === 'ct byte') epkCt[33 + (at % 1568)]! ^= xor;
   if (change === 'epk byte') epkCt[at % 33]! ^= xor;
   if (change === 'epk sign') epkCt[0]! ^= 1;
   if (change === 'view tag') metadata[0]! ^= xor;
@@ -90,7 +90,7 @@ function changed(a: Announcement, { change, at, xor }: Case): Announcement {
 
   return {
     stealthAddress: toHex(address),
-    ephemeralPubKey: toHex(change === 'one byte short' ? epkCt.slice(0, 1120) : change === 'one byte long' ? concatBytes(epkCt, Uint8Array.of(xor)) : epkCt),
+    ephemeralPubKey: toHex(change === 'one byte short' ? epkCt.slice(0, 1600) : change === 'one byte long' ? concatBytes(epkCt, Uint8Array.of(xor)) : epkCt),
     metadata: change === 'empty metadata' ? '0x' : toHex(metadata),
   };
 }

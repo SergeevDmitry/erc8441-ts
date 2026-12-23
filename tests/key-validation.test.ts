@@ -72,8 +72,8 @@ describe('key validation: meta-address entry points reject bad keys', () => {
     });
   }
 
-  it('lengths 1249, 1251 and the 66-byte scheme 1 form are rejected', () => {
-    for (const length of [0, 66, 1249, 1251]) {
+  it('lengths 1633, 1635 and the 66-byte scheme 1 form are rejected', () => {
+    for (const length of [0, 66, 1633, 1635]) {
       const m = new Uint8Array(length);
       m.set(meta.slice(0, Math.min(length, meta.length)));
       expect(codeOf(() => decodeMetaAddress(m))).toBe('invalid-meta-address');
@@ -118,7 +118,7 @@ describe('key validation: scanner and spend paths', () => {
       e.fill(0, 1, 33);
       return e;
     })(),
-    'one byte short': payment.ephemeralPubKey.slice(0, 1120),
+    'one byte short': payment.ephemeralPubKey.slice(0, 1600),
     'one byte long': new Uint8Array([...payment.ephemeralPubKey, 0]),
     'empty': new Uint8Array(),
   };

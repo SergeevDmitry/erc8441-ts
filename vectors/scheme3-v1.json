@@ -1,6 +1,6 @@
 {
  "version": 1,
- "scheme": "ERC-8441 scheme 3 (schemeId 3, ML-KEM-768 + secp256k1)",
+ "scheme": "ERC-8441 scheme 3 (schemeId 3, ML-KEM-1024 + secp256k1)",
  "generatedBy": "erc8441-ts scripts/gen-vectors.mjs",
  "format": "conformance format, see docs/CONFORMANCE-FORMAT.md; byte strings are 0x-prefixed lowercase hex, stealthAddress is EIP-55, viewTag is an integer 0..255",
  "inputs": "recipient A seed = Section 2 vector V3-09 keygen_seed; recipients, paymentsA and paymentB use sha256(\"erc8441-conformance/v1/<label>\") with labels B/0..B/3, esk/A/i, m/A/i, esk/B/0, m/B/0; extra C, D and E use sha256(\"erc8441-known-answers/v1/<label>\") with labels X/0..X/3, esk/X/0, m/X/0",

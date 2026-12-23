@@ -43,7 +43,7 @@ A scanner skip is not an error. A sender or a key helper that would publish or s
 | II-KEY-14 | `scanAnnouncement` | epk x = 0 | skip |
 | II-KEY-15 | `computeStealthKey` | epk tag `0x04` | throw `invalid-key` |
 | II-KEY-16 | `parseMetaAddressUri` | spending_pk tag `0x04` | throw `invalid-point` |
-| II-OK-01 | `decodeMetaAddress` | valid 1250-byte meta-address | accept |
+| II-OK-01 | `decodeMetaAddress` | valid 1634-byte meta-address | accept |
 
 ## Wrong lengths
 
@@ -52,18 +52,18 @@ A scanner skip is not an error. A sender or a key helper that would publish or s
 | II-LEN-01 | `generateKeys` | seed 127 bytes | throw `invalid-length` |
 | II-LEN-02 | `generateKeys` | seed 96 bytes | throw `invalid-length` |
 | II-LEN-03 | `generateKeys` | seed 129 bytes | throw `invalid-length` |
-| II-LEN-04 | `decodeMetaAddress` | meta-address 1249 bytes | throw `invalid-meta-address` |
-| II-LEN-05 | `decodeMetaAddress` | meta-address 1251 bytes | throw `invalid-meta-address` |
+| II-LEN-04 | `decodeMetaAddress` | meta-address 1633 bytes | throw `invalid-meta-address` |
+| II-LEN-05 | `decodeMetaAddress` | meta-address 1635 bytes | throw `invalid-meta-address` |
 | II-LEN-06 | `decodeMetaAddress` | 66-byte scheme 1 form | throw `invalid-meta-address` |
 | II-LEN-07 | `createScanner` | tracking key 95 bytes | throw `invalid-length` |
-| II-LEN-08 | `scanAnnouncement` | ephemeralPubKey 1120 bytes | skip |
-| II-LEN-09 | `scanAnnouncement` | ephemeralPubKey 1122 bytes | skip |
-| II-LEN-10 | `encodeAnnounce` | schemeId 3, ephemeralPubKey 1120 bytes | throw `invalid-length` |
+| II-LEN-08 | `scanAnnouncement` | ephemeralPubKey 1600 bytes | skip |
+| II-LEN-09 | `scanAnnouncement` | ephemeralPubKey 1602 bytes | skip |
+| II-LEN-10 | `encodeAnnounce` | schemeId 3, ephemeralPubKey 1600 bytes | throw `invalid-length` |
 | II-LEN-11 | `viewTag` | shared secret 31 bytes | throw `invalid-length` |
 | II-LEN-12 | `deriveKeygenSeed` | master 31 bytes | throw `invalid-length` |
 | II-LEN-13 | `deriveKeygenSeed` | length 0 | throw `invalid-length` |
 | II-LEN-14 | `deriveKeygenSeed` | length 8161 | throw `invalid-length` |
-| II-LEN-15 | `generateStealthAddress` | meta-address 1249 bytes | throw `invalid-meta-address` |
+| II-LEN-15 | `generateStealthAddress` | meta-address 1633 bytes | throw `invalid-meta-address` |
 
 ## Invalid view tags
 

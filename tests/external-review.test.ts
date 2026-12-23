@@ -65,7 +65,7 @@ describe('point 1: encodeAnnounce refuses what no scanner can find', () => {
 
   it('rejects a truncated ephemeralPubKey under schemeId 3 (ct gone, payment never found)', () => {
     expect(() => encodeAnnounce({ ...good, ephemeralPubKey: good.ephemeralPubKey.slice(0, 33) })).toThrow(/1601 bytes/);
-    expect(() => encodeAnnounce({ ...good, ephemeralPubKey: good.ephemeralPubKey.slice(0, 1120) })).toThrow(/1601 bytes/);
+    expect(() => encodeAnnounce({ ...good, ephemeralPubKey: good.ephemeralPubKey.slice(0, 1600) })).toThrow(/1601 bytes/);
     expect(() => encodeAnnounce({ ...good, ephemeralPubKey: concatBytes(good.ephemeralPubKey, Uint8Array.of(0)) })).toThrow(/1601 bytes/);
     expect(() => encodeAnnounce({ ...good, ephemeralPubKey: new Uint8Array(0) })).toThrow(StealthError);
   });
@@ -235,7 +235,7 @@ describe('point 6: MUSTs that the cross-implementation runner cannot reach (Sect
   const spendingKey = keys.masterKey;
 
   it('computeStealthKey throws on a malformed ephemeralPubKey', () => {
-    expect(() => computeStealthKey(generated.stealthAddress, generated.ephemeralPubKey.slice(0, 1120), keys.trackingKey, spendingKey)).toThrow(StealthError);
+    expect(() => computeStealthKey(generated.stealthAddress, generated.ephemeralPubKey.slice(0, 1600), keys.trackingKey, spendingKey)).toThrow(StealthError);
 
     const badPoint = generated.ephemeralPubKey.slice();
 

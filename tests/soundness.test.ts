@@ -171,10 +171,10 @@ describe('S7 totality: hostile announcements are skipped, never thrown on', () =
   it('wrong lengths, invalid points, empty metadata and garbage ciphertext all return null', () => {
     const a = pay();
     const cases = [
-      { ...a, ephemeralPubKey: a.ephemeralPubKey.slice(0, 1120) },
+      { ...a, ephemeralPubKey: a.ephemeralPubKey.slice(0, 1600) },
       { ...a, ephemeralPubKey: concatBytes(a.ephemeralPubKey, Uint8Array.of(0)) },
       { ...a, ephemeralPubKey: concatBytes(new Uint8Array(33), a.ephemeralPubKey.slice(33)) },
-      { ...a, ephemeralPubKey: concatBytes(a.ephemeralPubKey.slice(0, 33), randomBytes(1088)) },
+      { ...a, ephemeralPubKey: concatBytes(a.ephemeralPubKey.slice(0, 33), randomBytes(1568)) },
       { ...a, metadata: new Uint8Array(0) },
       { ...a, stealthAddress: '0x1234' },
       { ...a, stealthAddress: new Uint8Array(19) },
@@ -189,7 +189,7 @@ describe('S7 totality: hostile announcements are skipped, never thrown on', () =
   it('random garbage never produces a match (500 random announcements)', () => {
     const junk = Array.from({ length: 500 }, () => ({
       stealthAddress: randomBytes(20),
-      ephemeralPubKey: concatBytes(publicKeyOf(secp256k1.utils.randomSecretKey()), randomBytes(1088)),
+      ephemeralPubKey: concatBytes(publicKeyOf(secp256k1.utils.randomSecretKey()), randomBytes(1568)),
       metadata: randomBytes(1),
     }));
 
@@ -240,7 +240,7 @@ describe('S9 determinism: same inputs, same outputs (keys and sender with fixed 
 describe('S10 input validation: malformed keys fail loudly, they never produce a scanner that finds nothing', () => {
   it('rejects a meta-address of the wrong length and one with a corrupted encapsulation key', () => {
     expect(() => decodeMetaAddress(alice.metaAddress.slice(1))).toThrow(StealthError);
-    expect(() => generateStealthAddress(alice.metaAddress.slice(0, 1249))).toThrow(StealthError);
+    expect(() => generateStealthAddress(alice.metaAddress.slice(0, 1633))).toThrow(StealthError);
 
     const bad = alice.metaAddress.slice();
     // coefficients of ek are 12-bit values below q = 3329; 0xff 0xff makes one coefficient >= q
